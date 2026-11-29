@@ -127,6 +127,9 @@ class MainActivity : ComponentActivity(), Anfitrion {
             if (Navegador.editando && p != null) EditorDireccion(p)
             AvisoFalla()
             if (Navegador.verGuia) GuiaUso { Navegador.verGuia = false }
+            if (Navegador.verAjustes) PantallaAjustes { Navegador.verAjustes = false }
+            if (Navegador.verCerradas) DialogoCerradas { Navegador.verCerradas = false }
+            AvisoPestanaCerrada(Modifier.align(androidx.compose.ui.Alignment.BottomCenter))
         }
 
         /* Video a pantalla completa: sin barras del sistema */
@@ -146,6 +149,8 @@ class MainActivity : ComponentActivity(), Anfitrion {
     private fun alAtras() {
         when {
             Navegador.pantallaCompleta -> Navegador.salirDePantallaCompleta()
+            Navegador.verAjustes -> Navegador.verAjustes = false
+            Navegador.verGuia -> Navegador.verGuia = false
             Navegador.menuAbierto -> Navegador.menuAbierto = false
             Navegador.editando -> Navegador.editando = false
             Navegador.lista != null -> Navegador.lista = null
@@ -290,7 +295,29 @@ class MainActivity : ComponentActivity(), Anfitrion {
     }
 
     override fun onDestroy() {
+        /* "Borrar al salir": historial, cookies y caché */
+        if (isFinishing && Preferencias.borrarAlSalir) {
+            Historial.borrarTodo(this)
+            runCatching { Motor.de(this).storageController.clearData(org.mozilla.geckoview.StorageController.ClearFlags.ALL) }
+        }
         Navegador.soltar(this)
         super.onDestroy()
+    }
+
+    /* Permisos de Android que pide Firefox (ubicación, cámara, micrófono) */
+    private val pendientes = HashMap<Int, (Boolean) -> Unit>()
+    private var siguientePedido = 100
+    fun pedirPermisos(permisos: Array<String>, alTerminar: (Boolean) -> Unit) {
+        val faltan = permisos.filter { checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
+        if (faltan.isEmpty()) { alTerminar(true); return }
+        val codigo = siguientePedido++
+        pendientes[codigo] = alTerminar
+        requestPermissions(faltan.toTypedArray(), codigo)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        pendientes.remove(requestCode)?.invoke(grantResults.isNotEmpty() && grantResults.all { it == android.content.pm.PackageManager.PERMISSION_GRANTED })
     }
 }

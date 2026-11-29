@@ -89,6 +89,11 @@ object Motor {
             runtime = it
             Apariencia.cargar(ctx)
             Apariencia.aplicar(it)
+            /* Tus ajustes (letra y zoom) y las contraseñas guardadas */
+            Preferencias.cargar(ctx)
+            Preferencias.aplicar(it)
+            Claves.iniciar(ctx)
+            runCatching { it.autocompleteStorageDelegate = Claves }
             Extensiones.iniciar(it)
         }
     }
@@ -110,8 +115,10 @@ object Navegador {
     /* Video a pantalla completa (YouTube y otros) */
     var pantallaCompleta by mutableStateOf(false)
 
-    /* La guía de uso */
+    /* La guía de uso y los ajustes */
     var verGuia by mutableStateOf(false)
+    var verAjustes by mutableStateOf(false)
+    var verCerradas by mutableStateOf(false)
 
     /* Escanear un código QR con la cámara (el lector de Google, sin pedir permiso de cámara) y abrir lo que diga */
     fun escanearQr() {
@@ -210,7 +217,26 @@ object Navegador {
         guardar()
     }
 
+    /* Pestañas cerradas hace poco (las privadas no se recuerdan), para "Deshacer" y para reabrirlas */
+    val cerradas = mutableStateListOf<Pair<String, String>>()
+    var ultimaCerrada by mutableStateOf<Pair<String, String>?>(null)
+    private val quitarAviso = Runnable { ultimaCerrada = null }
+
+    fun reabrir(c: Pair<String, String>) {
+        cerradas.remove(c)
+        ultimaCerrada = null
+        nueva(false, c.first)
+    }
+
     fun cerrar(p: Pestana) {
+        if (!p.privada && !p.enInicio) {
+            val c = p.url to p.titulo.ifBlank { hostDe(p.url) }
+            cerradas.remove(c); cerradas.add(0, c)
+            while (cerradas.size > 15) cerradas.removeAt(cerradas.size - 1)
+            ultimaCerrada = c
+            principal.removeCallbacks(quitarAviso)
+            principal.postDelayed(quitarAviso, 4500)
+        }
         val lista = if (p.privada) privadas() else normales()
         val i = lista.indexOf(p)
         cerrarSesion(p)
@@ -504,6 +530,7 @@ object Navegador {
         }
 
         s.promptDelegate = Avisos(this::actividadActual, { anfitrion })
+        s.permissionDelegate = Permisos(this::actividadActual)
     }
 
     private fun actividadActual(): Activity? = actividad

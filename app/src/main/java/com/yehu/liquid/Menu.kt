@@ -153,6 +153,14 @@ fun MenuNavegador(p: Pestana) {
                 cerrar()
                 Navegador.lista = Lista.DESCARGAS
             }
+            FilaMenu(IC_HISTORIAL, "Pestañas cerradas hace poco") {
+                cerrar()
+                Navegador.verCerradas = true
+            }
+            FilaMenu(IC_AJUSTES, "Ajustes") {
+                cerrar()
+                Navegador.verAjustes = true
+            }
             FilaMenu(IC_GUIA, "Guía de uso") {
                 cerrar()
                 Navegador.verGuia = true

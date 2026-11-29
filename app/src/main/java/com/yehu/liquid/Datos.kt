@@ -14,8 +14,15 @@ import org.json.JSONObject
 
 private const val PREFS = "liquid"
 
-/* El buscador por defecto: DuckDuckGo */
-const val BUSCADOR = "https://duckduckgo.com/?q="
+/* Los buscadores que puedes elegir en Ajustes (DuckDuckGo de fábrica) */
+enum class Buscador(val nombre: String, val url: String, val host: String) {
+    DUCKDUCKGO("DuckDuckGo", "https://duckduckgo.com/?q=", "duckduckgo.com"),
+    GOOGLE("Google", "https://www.google.com/search?q=", "google."),
+    BING("Bing", "https://www.bing.com/search?q=", "bing.com"),
+    BRAVE("Brave", "https://search.brave.com/search?q=", "search.brave.com"),
+    STARTPAGE("Startpage", "https://www.startpage.com/sp/search?query=", "startpage.com"),
+    ECOSIA("Ecosia", "https://www.ecosia.org/search?q=", "ecosia.org")
+}
 
 /* Lo que escribes en la barra: si parece una dirección se abre, si no, se busca en DuckDuckGo */
 fun aDireccion(texto: String): String {
@@ -27,15 +34,15 @@ fun aDireccion(texto: String): String {
         Regex("^[^/\\s]+\\.[a-zA-Z]{2,}(:\\d+)?(/.*)?$").matches(t) ||
             Regex("^(localhost|\\d{1,3}(\\.\\d{1,3}){3})(:\\d+)?(/.*)?$").matches(t)
         )
-    return if (pareceDominio) "https://$t" else BUSCADOR + Uri.encode(t)
+    return if (pareceDominio) "https://$t" else Preferencias.buscador.url + Uri.encode(t)
 }
 
 /* Si la dirección es una búsqueda de DuckDuckGo, lo que buscaste (para mostrarlo en la barra) */
 fun busquedaDe(url: String): String? {
     val u = runCatching { Uri.parse(url) }.getOrNull() ?: return null
     val host = u.host ?: return null
-    if (!host.endsWith("duckduckgo.com")) return null
-    return u.getQueryParameter("q")?.takeIf { it.isNotBlank() }
+    if (Buscador.entries.none { host.contains(it.host) }) return null
+    return (u.getQueryParameter("q") ?: u.getQueryParameter("query"))?.takeIf { it.isNotBlank() }
 }
 
 /* "www.ejemplo.com" → "ejemplo.com" */

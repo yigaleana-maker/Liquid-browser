@@ -29,6 +29,17 @@ class Avisos(
         d.setOnDismissListener { if (!prompt.isComplete) r.complete(prompt.dismiss()) }
     }
 
+    /* Contraseñas: guardar la que acabas de usar, o elegir con cuál entrar */
+    override fun onLoginSave(session: GeckoSession, request: PromptDelegate.AutocompleteRequest<org.mozilla.geckoview.Autocomplete.LoginSaveOption>): GeckoResult<PromptResponse>? {
+        val a = actividad() ?: return GeckoResult.fromValue(request.dismiss())
+        return Claves.avisoGuardar(a, request)
+    }
+
+    override fun onLoginSelect(session: GeckoSession, request: PromptDelegate.AutocompleteRequest<org.mozilla.geckoview.Autocomplete.LoginSelectOption>): GeckoResult<PromptResponse>? {
+        val a = actividad() ?: return GeckoResult.fromValue(request.dismiss())
+        return Claves.avisoElegir(a, request)
+    }
+
     override fun onAlertPrompt(session: GeckoSession, prompt: PromptDelegate.AlertPrompt): GeckoResult<PromptResponse>? {
         val d = dialogo() ?: return GeckoResult.fromValue(prompt.dismiss())
         val r = GeckoResult<PromptResponse>()
