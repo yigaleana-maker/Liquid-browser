@@ -87,6 +87,30 @@ fun CuadriculaPestanas() {
     }
     val estado = rememberLazyGridState()
     val esquema = MaterialTheme.colorScheme
+    val ctxA = androidx.compose.ui.platform.LocalContext.current
+    val va = Archivadas.version
+    val archivadas = remember(va) { Archivadas.todas(ctxA) }
+    var verArchivadas by remember { mutableStateOf(false) }
+    if (verArchivadas) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { verArchivadas = false },
+            title = { Text("Archivadas solas", fontWeight = FontWeight.Black) },
+            text = {
+                androidx.compose.foundation.lazy.LazyColumn(Modifier.height(380.dp)) {
+                    item { Text("Las pestañas que no abres en un día se guardan aquí para que nunca se amontonen. Toca una para abrirla.", fontSize = 13.5.sp, color = esquema.onSurface.copy(alpha = 0.65f), modifier = Modifier.padding(bottom = 8.dp)) }
+                    items(archivadas.size) { i ->
+                        val a = archivadas[i]
+                        Column(Modifier.fillMaxWidth().clickable { verArchivadas = false; Navegador.desarchivar(a) }.padding(vertical = 8.dp)) {
+                            Text(a.titulo.ifBlank { hostDe(a.url) }, fontWeight = FontWeight.Bold, maxLines = 1, color = esquema.onSurface)
+                            Text(hostDe(a.url), fontSize = 12.5.sp, maxLines = 1, color = esquema.onSurface.copy(alpha = 0.6f))
+                        }
+                    }
+                }
+            },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { verArchivadas = false }) { Text("Listo") } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { Archivadas.borrarTodas(ctxA); verArchivadas = false }) { Text("Borrar todas", color = esquema.error) } }
+        )
+    }
 
     /* Empieza mostrando la pestaña actual */
     LaunchedEffect(privada) {
@@ -165,6 +189,25 @@ fun CuadriculaPestanas() {
                         },
                         onCerrar = { Navegador.cerrar(p) }
                     )
+                }
+                /* Las que se archivaron solas (sin abrir en un día) */
+                if (!privada && archivadas.isNotEmpty() && filtro.isBlank()) {
+                    item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+                        Row(
+                            Modifier.fillMaxWidth().height(64.dp)
+                                .tocable { verArchivadas = true }
+                                .vidrio(RoundedCornerShape(22.dp), haze, sombra = 4.dp)
+                                .padding(horizontal = 18.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(IC_HISTORIAL, null, Modifier.size(22.dp), tint = esquema.primary)
+                            Text(
+                                "Archivadas solas · ${archivadas.size} ${if (archivadas.size == 1) "pestaña" else "pestañas"}",
+                                fontSize = 15.sp, fontWeight = FontWeight.Bold, color = esquema.onSurface,
+                                modifier = Modifier.padding(start = 12.dp)
+                            )
+                        }
+                    }
                 }
             }
         }

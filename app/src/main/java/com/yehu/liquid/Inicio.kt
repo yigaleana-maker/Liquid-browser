@@ -34,6 +34,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.material3.Icon
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -67,33 +70,45 @@ fun PaginaInicio(p: Pestana, modifier: Modifier = Modifier) {
                 .windowInsetsPadding(WindowInsets.navigationBars)
                 .padding(horizontal = 20.dp)
         ) {
-            Spacer(Modifier.height(56.dp))
+            /* Como un buscador: el nombre al centro y la búsqueda grande, lista para escribir */
+            Spacer(Modifier.height(96.dp))
             Text(
-                if (p.privada) "Navegación privada" else "Liquid",
-                fontSize = 44.sp,
+                if (p.privada) "Privado" else "Liquid",
+                fontSize = 54.sp,
                 fontWeight = FontWeight.Black,
                 color = esquema.onBackground,
-                lineHeight = 46.sp
+                lineHeight = 56.sp,
+                letterSpacing = (-1.5).sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
             )
-            if (p.privada) {
+            Text(
+                if (p.privada) "Lo que visites aquí no se guarda" else "¿Qué quieres encontrar?",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = esquema.onBackground.copy(alpha = 0.65f),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+            )
+            Row(
+                Modifier
+                    .padding(top = 28.dp)
+                    .fillMaxWidth()
+                    .height(62.dp)
+                    .elastico(RoundedCornerShape(31.dp), intensidad = 0.5f)
+                    .tocable { Navegador.editando = true }
+                    .vidrio(RoundedCornerShape(31.dp), null, sombra = 12.dp, radio = 31.dp)
+                    .padding(horizontal = 22.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(IC_BUSCAR, null, Modifier.size(22.dp), tint = esquema.onSurface.copy(alpha = 0.6f))
                 Text(
-                    "Lo que visites aquí no se guarda en el historial, y al cerrar todas las pestañas privadas " +
-                        "Firefox borra sus cookies y datos de los sitios.",
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = esquema.onBackground.copy(alpha = 0.7f),
-                    modifier = Modifier.padding(top = 8.dp)
-                )
-            } else {
-                Text(
-                    "Busca con DuckDuckGo o escribe una dirección abajo. Con el motor de Firefox y uBlock Origin.",
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = esquema.onBackground.copy(alpha = 0.65f),
-                    modifier = Modifier.padding(top = 4.dp)
+                    "Busca o escribe una dirección",
+                    fontSize = 17.sp, fontWeight = FontWeight.Bold,
+                    color = esquema.onSurface.copy(alpha = 0.7f),
+                    modifier = Modifier.padding(start = 12.dp)
                 )
             }
-
             if (!p.privada) AvisosActualizacion()
 
             if (!p.privada || favoritos.isNotEmpty()) {
@@ -193,9 +208,39 @@ private fun Cuadro(sitios: List<Sitio>, versionIconos: Int, onLargo: ((Sitio) ->
     }
 }
 
-/* Manchas de color desenfocadas con los colores de tu fondo de pantalla: lo que el vidrio deja ver */
+/* Degradado vivo: manchas de color grandes y suaves que flotan despacio y van cambiando de tono */
 @Composable
 fun FondoGotas(privada: Boolean) {
+    val oscuro = LocalOscuro.current
+    val ola = androidx.compose.animation.core.rememberInfiniteTransition(label = "gotas")
+    val t by ola.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(24000, easing = androidx.compose.animation.core.LinearEasing)), label = "t")
+    val colores = if (privada) listOf(Color(0xFF5B3FD0), Color(0xFF1E5AA8), Color(0xFF8A2E8E), Color(0xFF2E3A8A))
+        else listOf(Color(0xFFFF8FB1), Color(0xFF8F7BFF), Color(0xFFFFB36B), Color(0xFF6BE3C9))
+    val alfa = if (oscuro || privada) 0.42f else 0.62f
+    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+        val w = size.width; val h = size.height
+        val a = t * 2f * Math.PI.toFloat()
+        val puntos = listOf(
+            Offset(w * (0.2f + 0.1f * kotlin.math.cos(a)), h * (0.18f + 0.06f * kotlin.math.sin(a))),
+            Offset(w * (0.85f + 0.08f * kotlin.math.sin(a * 1.3f)), h * (0.32f + 0.08f * kotlin.math.cos(a))),
+            Offset(w * (0.35f + 0.12f * kotlin.math.sin(a + 1f)), h * (0.82f + 0.05f * kotlin.math.cos(a * 0.7f))),
+            Offset(w * (0.75f + 0.1f * kotlin.math.cos(a + 2f)), h * (0.62f + 0.07f * kotlin.math.sin(a + 0.5f)))
+        )
+        puntos.forEachIndexed { i, c ->
+            /* El tono gira despacio entre los colores vecinos */
+            val k = (t * 4f + i) % 4f
+            val col = androidx.compose.ui.graphics.lerp(colores[k.toInt() % 4], colores[(k.toInt() + 1) % 4], k - k.toInt())
+            val r = maxOf(w, h) * 0.55f
+            drawCircle(Brush.radialGradient(listOf(col.copy(alpha = alfa), col.copy(alpha = 0f)), c, r), r, c)
+        }
+    }
+}
+
+/* (antes) */
+private fun gotasViejas() {}
+/* Manchas de color desenfocadas con los colores de tu fondo de pantalla: lo que el vidrio deja ver */
+@Composable
+private fun FondoGotasAntes(privada: Boolean) {
     val e = MaterialTheme.colorScheme
     val c1 = if (privada) Color(0xFF4B3AA8) else e.primary
     val c2 = if (privada) Color(0xFF1E5AA8) else e.tertiary

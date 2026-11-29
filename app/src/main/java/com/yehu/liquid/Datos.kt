@@ -235,7 +235,7 @@ object PestanasGuardadas {
         val arr = JSONArray(p.getString("pestanas", "[]") ?: "[]")
         (0 until arr.length()).map { i ->
             val o = arr.getJSONObject(i)
-            Sitio(o.optString("url"), o.optString("titulo"))
+            Sitio(o.optString("url"), o.optString("titulo"), o.optLong("cuando", System.currentTimeMillis()))
         } to p.getInt("pestana_actual", 0)
     } catch (e: Exception) {
         emptyList<Sitio>() to 0
@@ -243,10 +243,30 @@ object PestanasGuardadas {
 
     fun guardar(ctx: Context, l: List<Sitio>, actual: Int) {
         val arr = JSONArray()
-        l.forEach { arr.put(JSONObject().put("url", it.url).put("titulo", it.titulo)) }
+        l.forEach { arr.put(JSONObject().put("url", it.url).put("titulo", it.titulo).put("cuando", it.cuando)) }
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString("pestanas", arr.toString())
             .putInt("pestana_actual", actual)
             .apply()
     }
+}
+
+/* Pestañas archivadas solas: las que no abriste en un día salen de la cuadrícula para que nunca se amontonen.
+   Aquí se quedan (hasta 200) por si quieres volver a alguna. */
+object Archivadas {
+    var version by mutableIntStateOf(0)
+        private set
+    const val UN_DIA = 24L * 60 * 60 * 1000
+
+    fun todas(ctx: Context): List<Sitio> = leerLista(ctx, "archivadas")
+
+    fun agregar(ctx: Context, l: List<Sitio>) {
+        if (l.isEmpty()) return
+        val nuevas = (l + todas(ctx)).distinctBy { it.url }.take(200)
+        guardarLista(ctx, "archivadas", nuevas)
+        version++
+    }
+
+    fun quitar(ctx: Context, s: Sitio) { guardarLista(ctx, "archivadas", todas(ctx).filterNot { it.url == s.url }); version++ }
+    fun borrarTodas(ctx: Context) { guardarLista(ctx, "archivadas", emptyList()); version++ }
 }

@@ -36,6 +36,8 @@ class Pestana(val privada: Boolean, url: String = "", titulo: String = "") {
     var puedeAdelante by mutableStateOf(false)
     var segura by mutableStateOf(false)
     var escritorio by mutableStateOf(false)
+    /* La última vez que la abriste (para archivarla sola si pasa un día sin usarla) */
+    var ultimaVez = System.currentTimeMillis()
     /* El idioma de la página (lo detecta Firefox) y si ya está traducida */
     var idioma by mutableStateOf<String?>(null)
     var traducida by mutableStateOf(false)
@@ -161,9 +163,15 @@ object Navegador {
         Motor.de(act)
         if (pestanas.isNotEmpty()) return
         val (guardadas, i) = PestanasGuardadas.leer(act)
-        guardadas.forEach { pestanas.add(Pestana(false, it.url, it.titulo)) }
+        /* Las que no abriste en un día se archivan solas (la que tenías abierta se queda) */
+        val ahora = System.currentTimeMillis()
+        val actualGuardada = guardadas.getOrNull(i)
+        val (viejas, vigentes) = guardadas.partition { it != actualGuardada && it.url.isNotEmpty() && ahora - it.cuando > Archivadas.UN_DIA }
+        Archivadas.agregar(act, viejas)
+        vigentes.forEach { g -> pestanas.add(Pestana(false, g.url, g.titulo).also { it.ultimaVez = g.cuando }) }
         if (pestanas.isEmpty()) pestanas.add(Pestana(false))
-        seleccionar(pestanas[i.coerceIn(0, pestanas.size - 1)])
+        val j = actualGuardada?.let { a -> vigentes.indexOf(a) }?.takeIf { it >= 0 } ?: (pestanas.size - 1)
+        seleccionar(pestanas[j.coerceIn(0, pestanas.size - 1)])
     }
 
     fun soltar(act: Activity) {
@@ -177,11 +185,12 @@ object Navegador {
     fun guardar() {
         val ctx = actividad ?: return
         val l = normales()
-        PestanasGuardadas.guardar(ctx, l.map { Sitio(it.url, it.titulo) }, l.indexOf(actual).coerceAtLeast(0))
+        PestanasGuardadas.guardar(ctx, l.map { Sitio(it.url, it.titulo, it.ultimaVez) }, l.indexOf(actual).coerceAtLeast(0))
     }
 
     fun seleccionar(p: Pestana) {
         barraCompacta = false
+        p.ultimaVez = System.currentTimeMillis()
         val antes = actual
         if (antes != null && antes != p) {
             capturar(antes)
@@ -196,12 +205,13 @@ object Navegador {
         guardar()
     }
 
-    fun nueva(privada: Boolean, url: String = ""): Pestana {
+    fun nueva(privada: Boolean, url: String = "", escribir: Boolean = true): Pestana {
         val p = Pestana(privada)
         val i = actual?.let { pestanas.indexOf(it) + 1 }?.takeIf { it > 0 && actual?.privada == privada } ?: pestanas.size
         pestanas.add(i, p)
         seleccionar(p)
-        if (url.isNotEmpty()) abrir(p, url) else p.volverAInicio = true
+        /* Pestaña nueva vacía: ya estás escribiendo (el teclado se abre solo) */
+        if (url.isNotEmpty()) abrir(p, url) else { p.volverAInicio = true; if (escribir) editando = true }
         return p
     }
 
@@ -221,6 +231,13 @@ object Navegador {
     val cerradas = mutableStateListOf<Pair<String, String>>()
     var ultimaCerrada by mutableStateOf<Pair<String, String>?>(null)
     private val quitarAviso = Runnable { ultimaCerrada = null }
+
+    /* Volver a abrir una pestaña archivada */
+    fun desarchivar(sitio: Sitio) {
+        actividad?.let { Archivadas.quitar(it, sitio) }
+        verPestanas = false
+        nueva(false, sitio.url)
+    }
 
     fun reabrir(c: Pair<String, String>) {
         cerradas.remove(c)
@@ -245,8 +262,8 @@ object Navegador {
             val resto = lista - p
             when {
                 resto.isNotEmpty() -> seleccionar(resto[(i - 1).coerceAtLeast(0).coerceAtMost(resto.size - 1)])
-                p.privada -> normales().lastOrNull()?.let { seleccionar(it) } ?: nueva(false)
-                else -> nueva(false)
+                p.privada -> normales().lastOrNull()?.let { seleccionar(it) } ?: nueva(false, escribir = false)
+                else -> nueva(false, escribir = false)
             }
         }
         guardar()
