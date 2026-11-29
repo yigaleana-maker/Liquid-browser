@@ -110,21 +110,6 @@ fun PaginaInicio(p: Pestana, modifier: Modifier = Modifier) {
                     modifier = Modifier.padding(start = 12.dp)
                 )
             }
-            /* Llamar a Liquid: también acercando el teléfono al oído */
-            if (!p.privada) {
-                val ctxL = LocalContext.current
-                Row(
-                    Modifier.padding(top = 12.dp).align(Alignment.CenterHorizontally)
-                        .elastico(RoundedCornerShape(20.dp), intensidad = 0.5f)
-                        .tocable { (ctxL as? MainActivity)?.let { Llamada.empezar(it) } }
-                        .vidrio(RoundedCornerShape(20.dp), null, sombra = 4.dp, radio = 20.dp, lente = true)
-                        .padding(horizontal = 16.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("📞", fontSize = 14.sp)
-                    Text("Llamar a Liquid", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = esquema.onSurface, modifier = Modifier.padding(start = 8.dp))
-                }
-            }
             if (!p.privada) AvisosActualizacion()
 
             if (!p.privada || favoritos.isNotEmpty()) {
@@ -228,6 +213,9 @@ private fun Cuadro(sitios: List<Sitio>, versionIconos: Int, onLargo: ((Sitio) ->
 @Composable
 fun FondoGotas(privada: Boolean) {
     val oscuro = LocalOscuro.current
+    /* Si elegiste tu foto, esa es el fondo (en privado siempre el degradado morado) */
+    val foto = FondoFoto.foto
+    if (foto != null && !privada) { FotoDeFondo(foto, oscuro); return }
     val ola = androidx.compose.animation.core.rememberInfiniteTransition(label = "gotas")
     val t by ola.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(24000, easing = androidx.compose.animation.core.LinearEasing)), label = "t")
     val colores = if (privada) listOf(Color(0xFF5B3FD0), Color(0xFF1E5AA8), Color(0xFF8A2E8E), Color(0xFF2E3A8A))

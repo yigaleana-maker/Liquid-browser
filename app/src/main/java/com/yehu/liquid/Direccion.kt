@@ -120,27 +120,16 @@ fun EditorDireccion(p: Pestana) {
     Box(
         Modifier
             .fillMaxSize()
+            .then(if (FondoFoto.foto != null && !p.privada) Modifier.background(androidx.compose.ui.graphics.Color.Black) else Modifier)
             .background(
-                androidx.compose.ui.graphics.Brush.linearGradient(
+                if (FondoFoto.foto != null && !p.privada) androidx.compose.ui.graphics.SolidColor(androidx.compose.ui.graphics.Color.Transparent) else androidx.compose.ui.graphics.Brush.linearGradient(
                     if (p.privada) listOf(androidx.compose.ui.graphics.Color(0xFF1B1240), androidx.compose.ui.graphics.Color(0xFF3A1E6E), androidx.compose.ui.graphics.Color(0xFF120C24))
                     else Espacios.paleta().let { c -> listOf(lerpColor(c[1], 0.55f), lerpColor(c[0], 0.45f), lerpColor(c[2], 0.65f)) }
                 )
             )
             .clickable(interactionSource = null, indication = null) { Navegador.editando = false }
     ) {
-        /* Como Arc: una frase arriba que invita a Navegar por mí */
-        if (campo.text.isEmpty() && !p.privada) {
-            Text(
-                androidx.compose.ui.text.buildAnnotatedString {
-                    append("Toca ")
-                    withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Black, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)) { append("Navegar por mí") }
-                    append("\npara una respuesta más rápida")
-                },
-                fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.SemiBold, color = androidx.compose.ui.graphics.Color.White,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                modifier = Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.statusBars).padding(top = 110.dp, start = 24.dp, end = 24.dp)
-            )
-        }
+        FondoFoto.foto?.takeIf { !p.privada }?.let { FotoDeFondo(it, oscuro = true, velo = 0.55f) }
         Column(
             Modifier
                 .fillMaxSize()
@@ -174,9 +163,7 @@ fun EditorDireccion(p: Pestana) {
                 items(sugerencias) { s ->
                     when (s) {
                         is Sugerencia.Buscar -> FilaSugerencia(
-                            IC_BUSCAR, s.texto, null, { campo = TextFieldValue(s.texto + " ", TextRange(s.texto.length + 1)) },
-                            onNavegar = if (p.privada) null else ({ Navegador.editando = false; PedidoIA.navegar = s.texto }),
-                            destacado = s == sugerencias.firstOrNull()
+                            IC_BUSCAR, s.texto, null, { campo = TextFieldValue(s.texto + " ", TextRange(s.texto.length + 1)) }
                         ) { ir(s.texto) }
                         is Sugerencia.Pagina -> FilaSugerencia(
                             if (s.favorito) IC_ESTRELLA else IC_HISTORIAL,
@@ -274,7 +261,7 @@ fun EditorDireccion(p: Pestana) {
 }
 
 @Composable
-private fun FilaSugerencia(icono: ImageVector, titulo: String, detalle: String?, onCompletar: (() -> Unit)?, onNavegar: (() -> Unit)? = null, destacado: Boolean = false, onClick: () -> Unit) {
+private fun FilaSugerencia(icono: ImageVector, titulo: String, detalle: String?, onCompletar: (() -> Unit)?, onClick: () -> Unit) {
     val esquema = MaterialTheme.colorScheme
     Row(
         Modifier
@@ -297,22 +284,7 @@ private fun FilaSugerencia(icono: ImageVector, titulo: String, detalle: String?,
                 Text(detalle, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = esquema.onBackground.copy(alpha = 0.55f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        if (onNavegar != null) {
-            /* Como Arc: cada búsqueda con su botón de Navegar por mí */
-            Text(
-                "Navegar por mí",
-                fontSize = 12.sp, fontWeight = FontWeight.Black,
-                color = androidx.compose.ui.graphics.Color.White,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(
-                        if (destacado) androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(androidx.compose.ui.graphics.Color(0xFF8F7BFF), androidx.compose.ui.graphics.Color(0xFF6A5AF0)))
-                        else androidx.compose.ui.graphics.SolidColor(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.16f))
-                    )
-                    .combinedClickableSinEfecto(onNavegar)
-                    .padding(horizontal = 10.dp, vertical = 7.dp)
-            )
-        } else if (onCompletar != null) {
+        if (onCompletar != null) {
             /* Flecha: pasa la sugerencia al campo para seguir escribiendo */
             Box(Modifier.size(36.dp).combinedClickableSinEfecto(onCompletar), contentAlignment = Alignment.Center) {
                 Icon(IC_FLECHA_DIAGONAL, "Completar", Modifier.size(18.dp), tint = esquema.onBackground.copy(alpha = 0.45f))

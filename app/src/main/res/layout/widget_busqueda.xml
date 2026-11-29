@@ -19,12 +19,4 @@
         android:textSize="16sp"
         android:textStyle="bold" />
 
-    <TextView
-        android:id="@+id/llamar"
-        android:layout_width="46dp"
-        android:layout_height="46dp"
-        android:gravity="center"
-        android:background="@drawable/widget_boton"
-        android:text="📞"
-        android:textSize="18sp" />
 </LinearLayout>

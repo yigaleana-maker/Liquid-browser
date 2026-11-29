@@ -102,6 +102,17 @@ fun PantallaAjustes(onCerrar: () -> Unit) {
                     derecha = { Switch(Preferencias.borrarAlSalir, { Preferencias.ponerBorrarAlSalir(ctx, it) }) }) { Preferencias.ponerBorrarAlSalir(ctx, !Preferencias.borrarAlSalir) }
             }
 
+            Seccion("Fondo")
+            val elegirFoto = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
+                if (uri != null && !FondoFoto.poner(ctx, uri)) android.widget.Toast.makeText(ctx, "No se pudo usar esa foto", android.widget.Toast.LENGTH_SHORT).show()
+            }
+            Grupo {
+                FilaAjuste("Tu foto de fondo", if (FondoFoto.foto != null) "Se ve en Inicio, en tus pestañas y al buscar" else "Elige una foto de tu galería en lugar del degradado") {
+                    elegirFoto.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
+                }
+                if (FondoFoto.foto != null) FilaAjuste("Quitar foto", "Volver al degradado de colores de tu espacio") { FondoFoto.quitar(ctx) }
+            }
+
             Seccion("Modo oscuro de las páginas")
             Grupo {
                 Oscurecer.entries.forEach { o ->
@@ -123,8 +134,6 @@ fun PantallaAjustes(onCerrar: () -> Unit) {
                     derecha = { Switch(Preferencias.instantaneos, { Preferencias.ponerInstantaneos(ctx, it) }) }) { Preferencias.ponerInstantaneos(ctx, !Preferencias.instantaneos) }
                 FilaAjuste("Títulos ordenados", "La IA les pone a tus pestañas nombres cortos y claros",
                     derecha = { Switch(Preferencias.titulosIA, { Preferencias.ponerTitulosIA(ctx, it) }) }) { Preferencias.ponerTitulosIA(ctx, !Preferencias.titulosIA) }
-                FilaAjuste("Llamar acercando al oído", "En Inicio, acerca el teléfono al oído y pregunta en voz alta",
-                    derecha = { Switch(Preferencias.llamada, { Preferencias.ponerLlamada(ctx, it) }) }) { Preferencias.ponerLlamada(ctx, !Preferencias.llamada) }
                 FilaAjuste("Vibraciones", "Un toque suave al cambiar de espacio, fijar o cerrar",
                     derecha = { Switch(Preferencias.vibrar, { Preferencias.ponerVibrar(ctx, it) }) }) { Preferencias.ponerVibrar(ctx, !Preferencias.vibrar) }
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {

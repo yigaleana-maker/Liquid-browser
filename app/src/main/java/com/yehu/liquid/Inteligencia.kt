@@ -147,44 +147,11 @@ object Inteligencia {
     }
 
     class Fuente(val titulo: String, val url: String)
-    class Respuesta(val texto: String, val fuentes: List<Fuente>, val imagenes: List<String> = emptyList(), val leidas: Int = 0)
-
-    /* Navegar por mí: busca, lee los primeros resultados y arma una página con la respuesta */
-    suspend fun navegarPorMi(pregunta: String): Respuesta = withContext(Dispatchers.IO) {
-        val c = URL("https://html.duckduckgo.com/html/?q=" + URLEncoder.encode(pregunta, "UTF-8") + "&kl=mx-es").openConnection() as HttpURLConnection
-        c.setRequestProperty("User-Agent", NAVEGADOR)
-        c.connectTimeout = 10_000; c.readTimeout = 15_000
-        val html = try { c.inputStream.bufferedReader().use { it.readText() } } finally { c.disconnect() }
-        val enlaces = Regex("class=\"result__a\" href=\"([^\"]+)\"[^>]*>(.*?)</a>", RegexOption.DOT_MATCHES_ALL).findAll(html).mapNotNull { m ->
-            var u = m.groupValues[1].replace("&amp;", "&")
-            Regex("uddg=([^&]+)").find(u)?.let { u = URLDecoder.decode(it.groupValues[1], "UTF-8") }
-            if (u.startsWith("//")) u = "https:$u"
-            if (!u.startsWith("http") || u.contains("duckduckgo.com/y.js")) null
-            else Fuente(limpiar(m.groupValues[2].replace(Regex("<[^>]+>"), "")), u)
-        }.distinctBy { hostDe(it.url) }.take(5).toList()
-        if (enlaces.isEmpty()) error("No encontré resultados para eso")
-        val leidas = coroutineScope {
-            enlaces.map { f -> async { runCatching { val (_, t, img) = leer(f.url, 3500); Triple(f, t, img) }.getOrNull() } }.awaitAll().filterNotNull().filter { it.second.length > 150 }
-        }
-        val fuentes = if (leidas.isEmpty()) enlaces else leidas.map { it.first }
-        val imagenes = leidas.mapNotNull { it.third }.filter { it.startsWith("http") }.distinct().take(6)
-        val material = leidas.mapIndexed { i, (f, t, _) -> "[${i + 1}] ${f.titulo} (${f.url})\n$t" }.joinToString("\n\n---\n\n")
-        val texto = preguntar(
-            "Eres Liquid, un navegador que busca por la persona. Con las fuentes que te doy, arma en español de México una página clara y bonita: " +
-                "1) una primera línea con un título que empiece con '# '. 2) la respuesta directa en 1 o 2 frases. " +
-                "3) si hay varias cosas (lugares, productos, pasos, opciones), una línea por cada una que empiece con un emoji que la represente, " +
-                "luego el nombre en **negritas**, luego ' — ' y una descripción breve. 4) si hace falta, secciones con títulos que empiecen con '## '. " +
-                "Cita las fuentes con [1], [2]. No inventes datos que no estén en las fuentes.",
-            "Pregunta: $pregunta\n\nFuentes:\n" + material.ifBlank { enlaces.mapIndexed { i, f -> "[${i + 1}] ${f.titulo} ${f.url}" }.joinToString("\n") }
-        )
-        Respuesta(texto, fuentes, imagenes, leidas.size.coerceAtLeast(fuentes.size))
-    }
 }
 
-/* Lo que pidió la persona: un resumen de la página o "navegar por mí" */
+/* Lo que pidió la persona: un resumen de la página */
 object PedidoIA {
     var resumen by mutableStateOf<String?>(null)        // url que se está resumiendo
-    var navegar by mutableStateOf<String?>(null)        // pregunta
 }
 
 /* Texto con formato sencillo: **negritas**, "## títulos" y viñetas */
@@ -257,125 +224,6 @@ fun HojaResumen(url: String, onCerrar: () -> Unit) {
             error != null -> Text(error!!, fontSize = 15.sp, color = MaterialTheme.colorScheme.error)
             texto == null -> PensandoIA("Leyendo la página…")
             else -> TextoIA(texto!!)
-        }
-    }
-}
-
-/* Una foto de internet, bajada en segundo plano y reducida para no gastar memoria */
-@Composable
-fun FotoWeb(url: String, modifier: Modifier) {
-    val foto by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, url) {
-        value = withContext(Dispatchers.IO) {
-            runCatching {
-                val c = URL(url).openConnection() as HttpURLConnection
-                c.connectTimeout = 6000; c.readTimeout = 8000
-                c.setRequestProperty("User-Agent", "Mozilla/5.0 (Android 14; Mobile; rv:132.0) Gecko/132.0 Firefox/132.0")
-                val bytes = try { c.inputStream.use { it.readBytes() } } finally { c.disconnect() }
-                val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, o)
-                var m = 1
-                while (o.outWidth / (m * 2) >= 480) m *= 2
-                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, android.graphics.BitmapFactory.Options().apply { inSampleSize = m })?.asImageBitmap()
-            }.getOrNull()
-        }
-    }
-    val esquema = MaterialTheme.colorScheme
-    Box(modifier.background(esquema.onSurface.copy(alpha = 0.07f))) {
-        foto?.let { androidx.compose.foundation.Image(it, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop) }
-    }
-}
-
-/* Navegar por mí (como Arc): una página armada con fotos, las páginas que leyó, un título grande y una lista con emojis */
-@Composable
-fun PantallaNavegarPorMi(pregunta: String, onCerrar: () -> Unit) {
-    var r by remember(pregunta) { mutableStateOf<Inteligencia.Respuesta?>(null) }
-    var error by remember(pregunta) { mutableStateOf<String?>(null) }
-    LaunchedEffect(pregunta) {
-        runCatching { Inteligencia.navegarPorMi(pregunta) }.onSuccess { r = it; Vibra.doble() }.onFailure { error = it.message ?: "No se pudo" }
-    }
-    val esquema = MaterialTheme.colorScheme
-    val ctx = androidx.compose.ui.platform.LocalContext.current
-    val desliza = rememberScrollState()
-    val alcance = androidx.compose.runtime.rememberCoroutineScope()
-    fun abrir(u: String) { onCerrar(); Navegador.nueva(false, u, escribir = false) }
-    androidx.activity.compose.BackHandler { onCerrar() }
-    Box(Modifier.fillMaxSize().background(esquema.background).clickable(interactionSource = null, indication = null) { }) {
-        Column(Modifier.fillMaxSize().verticalScroll(desliza).windowInsetsPadding(WindowInsets.statusBars).padding(bottom = 110.dp)) {
-            /* Tu búsqueda arriba, en una píldora */
-            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Row(
-                    Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(23.dp)).background(esquema.onSurface.copy(alpha = 0.07f))
-                        .clickable { onCerrar(); Navegador.nueva(false) }.padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    androidx.compose.material3.Icon(IC_BUSCAR, null, Modifier.size(18.dp), tint = esquema.onSurface.copy(alpha = 0.55f))
-                    Text(pregunta, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = esquema.onSurface, maxLines = 1, modifier = Modifier.padding(start = 10.dp))
-                }
-                CirculoVidrio(IC_CERRAR, "Cerrar", null, Modifier.padding(start = 8.dp), tamano = 42.dp) { onCerrar() }
-            }
-            when {
-                error != null -> Text(error!!, fontSize = 15.sp, color = esquema.error, modifier = Modifier.padding(22.dp))
-                r == null -> Box(Modifier.fillMaxWidth().padding(top = 80.dp)) { PensandoIA("Buscando y leyendo por ti…") }
-                else -> {
-                    val res = r!!
-                    /* Fotos de los sitios que leyó */
-                    if (res.imagenes.isNotEmpty()) {
-                        androidx.compose.foundation.lazy.LazyRow(
-                            Modifier.padding(top = 16.dp),
-                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
-                            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
-                        ) {
-                            items(res.imagenes.size) { i ->
-                                FotoWeb(res.imagenes[i], Modifier.size(width = 210.dp, height = 140.dp).clip(RoundedCornerShape(18.dp)))
-                            }
-                        }
-                    }
-                    /* Leyó N páginas */
-                    Row(Modifier.padding(start = 20.dp, top = 18.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Leyó ${res.leidas} páginas", fontSize = 14.sp, fontWeight = FontWeight.Black, color = esquema.onSurface.copy(alpha = 0.6f))
-                        Row(Modifier.padding(start = 8.dp)) {
-                            res.fuentes.take(5).forEach { f ->
-                                IconoSitio(Iconos.de(ctx, f.url), f.url, f.titulo, 18.dp, Modifier.padding(end = 3.dp))
-                            }
-                        }
-                    }
-                    androidx.compose.foundation.lazy.LazyRow(
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
-                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(res.fuentes.size) { i ->
-                            val f = res.fuentes[i]
-                            Column(
-                                Modifier.size(width = 168.dp, height = 84.dp).clip(RoundedCornerShape(16.dp))
-                                    .background(esquema.onSurface.copy(alpha = 0.06f)).clickable { abrir(f.url) }.padding(12.dp)
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    IconoSitio(Iconos.de(ctx, f.url), f.url, f.titulo, 16.dp)
-                                    Text(hostDe(f.url).removePrefix("www."), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = esquema.onSurface.copy(alpha = 0.6f), maxLines = 1, modifier = Modifier.padding(start = 6.dp))
-                                }
-                                Text(f.titulo.ifBlank { hostDe(f.url) }, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, lineHeight = 17.sp, color = esquema.onSurface, maxLines = 2, modifier = Modifier.padding(top = 6.dp))
-                            }
-                        }
-                    }
-                    /* Título grande de color y la respuesta */
-                    val lineas = res.texto.trim().lines()
-                    val titulo = lineas.firstOrNull { it.trimStart().startsWith("# ") }?.trimStart()?.removePrefix("# ")?.replace("**", "")?.trim()
-                    val cuerpo = if (titulo != null) lineas.filterNot { it.trimStart().startsWith("# ") && it.contains(titulo) }.joinToString("\n") else res.texto
-                    Column(Modifier.padding(horizontal = 22.dp, vertical = 18.dp)) {
-                        if (titulo != null) Text(titulo, fontSize = 30.sp, lineHeight = 35.sp, fontWeight = FontWeight.Black, color = esquema.primary, modifier = Modifier.padding(bottom = 10.dp))
-                        TextoIA(cuerpo.trim()) { n -> res.fuentes.getOrNull(n - 1)?.let { abrir(it.url) } }
-                        Text("Hecho con IA a partir de lo que dicen las páginas; revisa las fuentes si es importante.", fontSize = 11.5.sp, color = esquema.onSurface.copy(alpha = 0.45f), modifier = Modifier.padding(top = 24.dp))
-                    }
-                }
-            }
-        }
-        /* La barrita de abajo: + para buscar otra cosa, ^ para volver arriba */
-        Row(
-            Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = 16.dp),
-            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp)
-        ) {
-            CirculoVidrio(IC_MAS, "Buscar otra cosa", null, tamano = 54.dp) { onCerrar(); Navegador.nueva(false) }
-            CirculoVidrio(IC_FLECHA_ARRIBA, "Volver arriba", null, tamano = 54.dp) { alcance.launch { desliza.animateScrollTo(0) } }
         }
     }
 }

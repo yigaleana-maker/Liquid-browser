@@ -56,8 +56,6 @@ object Preferencias {
     /* Al buscar, ir directo al mejor resultado */
     var instantaneos by mutableStateOf(false)
         private set
-    /* Llamar a Liquid acercando el teléfono al oído */
-    var llamada by mutableStateOf(true)
         private set
     /* Vibraciones suaves */
     var vibrar by mutableStateOf(true)
@@ -89,7 +87,6 @@ object Preferencias {
         titulosIA = p.getBoolean("titulos_ia", true)
         vibrar = p.getBoolean("vibrar", true)
         instantaneos = p.getBoolean("instantaneos", false)
-        llamada = p.getBoolean("llamada", true)
     }
 
     /* Lo que va dentro de Firefox: tamaño de letra y zoom */
@@ -106,7 +103,6 @@ object Preferencias {
     fun ponerArchivarHoras(ctx: Context, v: Int) { archivarHoras = v; p(ctx).edit().putInt("archivar_horas", v).apply() }
     fun ponerTitulosIA(ctx: Context, v: Boolean) { titulosIA = v; p(ctx).edit().putBoolean("titulos_ia", v).apply() }
     fun ponerInstantaneos(ctx: Context, v: Boolean) { instantaneos = v; p(ctx).edit().putBoolean("instantaneos", v).apply() }
-    fun ponerLlamada(ctx: Context, v: Boolean) { llamada = v; p(ctx).edit().putBoolean("llamada", v).apply() }
     fun ponerVibrar(ctx: Context, v: Boolean) { vibrar = v; p(ctx).edit().putBoolean("vibrar", v).apply() }
     fun ponerVentanita(ctx: Context, v: Boolean) { ventanita = v; p(ctx).edit().putBoolean("ventanita", v).apply() }
     fun ponerBuscador(ctx: Context, b: Buscador) { buscador = b; p(ctx).edit().putString("buscador", b.name).apply() }
