@@ -220,3 +220,37 @@ fun PantallaLlamada() {
         }
     }
 }
+
+/* Buscar hablando: el reconocimiento de voz de Google, sin salir del buscador */
+object VozBusqueda {
+    private var r: SpeechRecognizer? = null
+    fun escuchar(a: MainActivity, alOir: (String) -> Unit) {
+        if (!SpeechRecognizer.isRecognitionAvailable(a)) return
+        a.pedirPermisos(arrayOf(android.Manifest.permission.RECORD_AUDIO)) { ok ->
+            if (!ok) return@pedirPermisos
+            Vibra.tic()
+            r?.destroy()
+            val nuevo = SpeechRecognizer.createSpeechRecognizer(a)
+            r = nuevo
+            nuevo.setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) {}
+                override fun onBeginningOfSpeech() {}
+                override fun onRmsChanged(rmsdB: Float) {}
+                override fun onBufferReceived(buffer: ByteArray?) {}
+                override fun onEndOfSpeech() {}
+                override fun onEvent(eventType: Int, params: Bundle?) {}
+                override fun onError(error: Int) {}
+                override fun onPartialResults(partial: Bundle?) {
+                    partial?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.let { if (it.isNotBlank()) alOir(it) }
+                }
+                override fun onResults(results: Bundle?) {
+                    results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.let { if (it.isNotBlank()) alOir(it) }
+                }
+            })
+            nuevo.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-MX")
+                .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true))
+        }
+    }
+}

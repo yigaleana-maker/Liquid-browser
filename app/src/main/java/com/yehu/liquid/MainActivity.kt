@@ -133,7 +133,7 @@ class MainActivity : ComponentActivity(), Anfitrion {
             AnimatedVisibility(Navegador.menuAbierto && p != null, enter = fadeIn(tween(150)), exit = fadeOut(tween(150))) {
                 p?.let { MenuNavegador(it) }
             }
-            if (Navegador.editando && p != null) EditorDireccion(p)
+            if (Navegador.editando && p != null) TemaLiquid(oscuroForzado = true) { EditorDireccion(p) }
             AvisoFalla()
             if (Navegador.verGuia) GuiaUso { Navegador.verGuia = false }
             if (Navegador.verAjustes) PantallaAjustes { Navegador.verAjustes = false }
