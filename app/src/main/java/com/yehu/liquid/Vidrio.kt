@@ -49,10 +49,9 @@ fun Modifier.vidrio(forma: Shape, haze: HazeState?, tinte: Color? = null, sombra
     val oscuro = LocalOscuro.current
     val base = tinte ?: if (oscuro) Color(0xFF2A2B31) else Color.White
     val borde = Brush.verticalGradient(
-        listOf(
-            Color.White.copy(alpha = if (oscuro) 0.24f else 0.95f),
-            Color.White.copy(alpha = if (oscuro) 0.04f else 0.30f)
-        )
+        0f to Color.White.copy(alpha = if (oscuro) 0.18f else 0.55f),
+        0.5f to Color.White.copy(alpha = if (oscuro) 0.04f else 0.14f),
+        1f to Color.White.copy(alpha = if (oscuro) 0.02f else 0.08f)
     )
     val fondo = MaterialTheme.colorScheme.background
     var m = this
@@ -85,7 +84,7 @@ fun Modifier.vidrio(forma: Shape, haze: HazeState?, tinte: Color? = null, sombra
             val margen = 8.dp.toPx().coerceAtMost(size.width / 4f)
             drawRoundRect(
                 Brush.verticalGradient(
-                    0f to Color.White.copy(alpha = if (oscuro) 0.16f else 0.36f), 0.35f to Color.Transparent,
+                    0f to Color.White.copy(alpha = if (oscuro) 0.12f else 0.28f), 0.32f to Color.Transparent,
                     startY = 3.dp.toPx(), endY = size.height
                 ),
                 topLeft = androidx.compose.ui.geometry.Offset(margen, 3.dp.toPx()),
@@ -93,10 +92,13 @@ fun Modifier.vidrio(forma: Shape, haze: HazeState?, tinte: Color? = null, sombra
                 cornerRadius = androidx.compose.ui.geometry.CornerRadius((r - 3.dp.toPx()).coerceAtLeast(0f))
             )
         }
+        /* Un hilo de luz fino: se nota arriba y se desvanece hacia abajo, sin marcar un contorno */
         val bordeLente = Brush.verticalGradient(
-            listOf(Color.White.copy(alpha = if (oscuro) 0.42f else 0.85f), Color.White.copy(alpha = if (oscuro) 0.06f else 0.18f))
+            0f to Color.White.copy(alpha = if (oscuro) 0.26f else 0.55f),
+            0.45f to Color.White.copy(alpha = if (oscuro) 0.06f else 0.14f),
+            1f to Color.White.copy(alpha = if (oscuro) 0.02f else 0.06f)
         )
-        return m.border(1.2.dp, bordeLente, forma)
+        return m.border(0.6.dp, bordeLente, forma)
     }
     m = if (haze != null && Build.VERSION.SDK_INT >= 31) {
         m.hazeEffect(
@@ -117,7 +119,7 @@ fun Modifier.vidrio(forma: Shape, haze: HazeState?, tinte: Color? = null, sombra
             listOf(Color.White.copy(alpha = if (oscuro) 0.06f else 0.22f), Color.Transparent)
         )
     )
-    return m.border(1.dp, borde, forma)
+    return m.border(0.6.dp, borde, forma)
 }
 
 /* Se encoge un poco al tocarlo, con rebote */
