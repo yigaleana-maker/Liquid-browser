@@ -73,6 +73,7 @@ import kotlin.math.abs
 import kotlinx.coroutines.launch
 
 /* Todas las pestañas en dos columnas, con los botones de vidrio flotando encima */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun CuadriculaPestanas() {
     val haze = remember { HazeState() }
