@@ -102,6 +102,19 @@ fun PantallaAjustes(onCerrar: () -> Unit) {
                     derecha = { Switch(Preferencias.borrarAlSalir, { Preferencias.ponerBorrarAlSalir(ctx, it) }) }) { Preferencias.ponerBorrarAlSalir(ctx, !Preferencias.borrarAlSalir) }
             }
 
+            Seccion("Modo oscuro de las páginas")
+            Grupo {
+                Oscurecer.entries.forEach { o ->
+                    FilaAjuste(o.nombre, when (o) {
+                        Oscurecer.NUNCA -> "Cada página se ve como la hizo su sitio"
+                        Oscurecer.SIEMPRE -> "Todas las páginas en oscuro, aunque no tengan versión oscura"
+                        Oscurecer.CON_TEMA -> "Se oscurecen solas cuando Liquid está en oscuro (Tema en ⋯)"
+                    }, derecha = {
+                        if (o == Preferencias.oscurecer) Icon(IC_LISTO, null, Modifier.size(22.dp), tint = esquema.primary)
+                    }) { Preferencias.ponerOscurecer(ctx, o) }
+                }
+            }
+
             Seccion("Páginas")
             Grupo {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {

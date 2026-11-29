@@ -25,6 +25,9 @@ import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoSession
 
+/* Oscurecer todas las páginas (con Dark Reader): nunca, siempre o cuando el navegador está en oscuro */
+enum class Oscurecer(val nombre: String) { NUNCA("Nunca"), SIEMPRE("Siempre"), CON_TEMA("Con el tema oscuro") }
+
 /* Lo que eliges en Ajustes */
 object Preferencias {
     private const val P = "liquid_ajustes"
@@ -39,6 +42,11 @@ object Preferencias {
         private set
     var forzarZoom by mutableStateOf(true)
         private set
+    var oscurecer by mutableStateOf(Oscurecer.NUNCA)
+        private set
+    /* Si nunca lo has elegido, no se toca lo que ya tenías prendido o apagado */
+    var oscurecerElegido by mutableStateOf(false)
+        private set
     private var cargadas = false
 
     private fun p(ctx: Context) = ctx.getSharedPreferences(P, Context.MODE_PRIVATE)
@@ -52,6 +60,8 @@ object Preferencias {
         borrarAlSalir = p.getBoolean("borrar_al_salir", false)
         letra = p.getFloat("letra", 1f)
         forzarZoom = p.getBoolean("forzar_zoom", true)
+        oscurecer = Oscurecer.entries.firstOrNull { it.name == p.getString("oscurecer", null) } ?: Oscurecer.NUNCA
+        oscurecerElegido = p.contains("oscurecer")
     }
 
     /* Lo que va dentro de Firefox: tamaño de letra y zoom */
@@ -63,6 +73,7 @@ object Preferencias {
         }
     }
 
+    fun ponerOscurecer(ctx: Context, o: Oscurecer) { oscurecer = o; oscurecerElegido = true; p(ctx).edit().putString("oscurecer", o.name).apply() }
     fun ponerBuscador(ctx: Context, b: Buscador) { buscador = b; p(ctx).edit().putString("buscador", b.name).apply() }
     fun ponerGuardarClaves(ctx: Context, v: Boolean) { guardarClaves = v; p(ctx).edit().putBoolean("guardar_claves", v).apply() }
     fun ponerBorrarAlSalir(ctx: Context, v: Boolean) { borrarAlSalir = v; p(ctx).edit().putBoolean("borrar_al_salir", v).apply() }

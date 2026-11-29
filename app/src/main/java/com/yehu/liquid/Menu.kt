@@ -139,7 +139,10 @@ fun MenuNavegador(p: Pestana) {
             /* Modo oscuro: el de la app y el de las páginas (Dark Reader) */
             FilaMenu(IC_TEMA, "Tema: ${Apariencia.tema.nombre}") { Apariencia.siguiente(ctx, Motor.de(ctx)) }
             val oscuro = Extensiones.oscurecedor
-            FilaMenu(IC_LUNA, textoExtension(oscuro.estado, "Oscurecer todas las páginas")) { oscuro.alternar() }
+            FilaMenu(IC_LUNA, textoExtension(oscuro.estado, "Oscurecer todas las páginas")) {
+                /* Desde aquí es prender o apagar para siempre; en Ajustes está "Con el tema oscuro" */
+                Preferencias.ponerOscurecer(ctx, if (oscuro.estado == ExtensionFirefox.Estado.ACTIVO) Oscurecer.NUNCA else Oscurecer.SIEMPRE)
+            }
             HorizontalDivider(Modifier.padding(vertical = 8.dp, horizontal = 18.dp), color = esquema.onSurface.copy(alpha = 0.08f))
             FilaMenu(IC_ESTRELLA, "Favoritos") {
                 cerrar()

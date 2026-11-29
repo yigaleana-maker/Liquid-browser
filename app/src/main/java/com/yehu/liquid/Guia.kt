@@ -38,7 +38,7 @@ private val PAGINAS: List<Triple<ImageVector, String, String>> = listOf(
     Triple(IC_PESTANAS, "Video en ventanita", "Si sales del navegador con un video a pantalla completa, sigue en una ventanita encima de tus otras apps."),
     Triple(IC_ESCUDO, "Sin anuncios ni rastreo", "uBlock Origin bloquea anuncios y Firefox bloquea rastreadores, criptomineros y huellas digitales. Se prende y apaga en ⋯."),
     Triple(IC_PRIVADO, "Pestañas privadas", "Se ven en oscuro, no guardan historial y al cerrarlas Firefox borra sus cookies y datos."),
-    Triple(IC_LUNA, "Modo oscuro", "Elige el tema en ⋯ → Tema, y con \"Oscurecer todas las páginas\" hasta las páginas claras se ven oscuras."),
+    Triple(IC_LUNA, "Modo oscuro", "Elige el tema en ⋯ → Tema. En ⋯ → Ajustes → Modo oscuro de las páginas eliges Siempre, o \"Con el tema oscuro\" para que todas las páginas se oscurezcan solas cuando Liquid está en oscuro."),
     Triple(IC_CANDADO, "Contraseñas", "Al entrar a un sitio con tu usuario y contraseña, Liquid te pregunta si la guardas (cifrada, solo en tu teléfono). La próxima vez se rellena sola. En ⋯ → Ajustes las ves con tu huella."),
     Triple(IC_HISTORIAL, "¿Cerraste una pestaña sin querer?", "Toca Deshacer en el aviso que sale abajo, o búscala en ⋯ → Pestañas cerradas hace poco."),
     Triple(IC_AJUSTES, "Ajustes", "En ⋯ → Ajustes eliges tu buscador, ves y quitas los permisos que diste a cada sitio, borras tus datos (o que se borren al salir) y cambias el tamaño de la letra."),

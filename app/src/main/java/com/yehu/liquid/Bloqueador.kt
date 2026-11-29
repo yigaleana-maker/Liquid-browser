@@ -24,6 +24,9 @@ class ExtensionFirefox(private val id: String, slug: String, private val porDefe
     /* La página de ajustes de la extensión, para abrirla en una pestaña */
     val ajustes: String? get() = extension?.metaData?.optionsPageUrl
 
+    /* Lo que se pidió antes de saber si ya estaba instalada: se aplica en cuanto se sepa */
+    private var deseado: Boolean? = null
+
     fun iniciar(wc: WebExtensionController) {
         controlador = wc
         wc.list().accept({ l ->
@@ -36,7 +39,19 @@ class ExtensionFirefox(private val id: String, slug: String, private val porDefe
                 porDefecto -> instalar()
                 else -> estado = Estado.APAGADO
             }
+            deseado?.let { d -> deseado = null; ponerActiva(d) }
         }, { estado = Estado.ERROR })
+    }
+
+    /* Prenderla o apagarla según se necesite (la instala si hace falta) */
+    fun ponerActiva(si: Boolean) {
+        val wc = controlador
+        if (wc == null || estado == Estado.BUSCANDO) { deseado = si; return }
+        if (estado == Estado.INSTALANDO) return
+        val activa = estado == Estado.ACTIVO
+        if (si == activa) return
+        if (si && extension == null) { instalar(); return }
+        alternar()
     }
 
     fun instalar() {

@@ -79,6 +79,7 @@ class MainActivity : ComponentActivity(), Anfitrion {
 
         /* ¿Hay versión nueva? ¿Se acaba de actualizar? */
         Actualizador.revisarTodo(this)
+        Preferencias.cargar(this)
         setContent {
             val p = Navegador.actual
             /* Las pestañas privadas se ven en oscuro, para que siempre sepas dónde estás */
@@ -94,6 +95,13 @@ class MainActivity : ComponentActivity(), Anfitrion {
                     isAppearanceLightStatusBars = !oscuro
                     isAppearanceLightNavigationBars = !oscuro
                 }
+            }
+            /* Oscurecer las páginas según lo elegido en Ajustes (y el tema, si es "Con el tema oscuro") */
+            val temaOscuro = when (Apariencia.tema) { Tema.AUTO -> sistema; Tema.CLARO -> false; Tema.OSCURO -> true }
+            androidx.compose.runtime.LaunchedEffect(temaOscuro, Preferencias.oscurecer, Preferencias.oscurecerElegido) {
+                if (Preferencias.oscurecerElegido) Extensiones.oscurecedor.ponerActiva(
+                    when (Preferencias.oscurecer) { Oscurecer.NUNCA -> false; Oscurecer.SIEMPRE -> true; Oscurecer.CON_TEMA -> temaOscuro }
+                )
             }
             TemaLiquid(oscuroForzado = oscuro) {
                 App()
