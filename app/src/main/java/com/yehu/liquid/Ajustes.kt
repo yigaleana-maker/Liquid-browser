@@ -115,6 +115,12 @@ fun PantallaAjustes(onCerrar: () -> Unit) {
                 }
             }
 
+            Seccion("Enlaces de otras apps")
+            Grupo {
+                FilaAjuste("Abrir en ventanita rápida", "Lo que abres desde WhatsApp u otras apps sale en una ventanita de cristal; si te interesa, Abrir en Liquid",
+                    derecha = { Switch(Preferencias.ventanita, { Preferencias.ponerVentanita(ctx, it) }) }) { Preferencias.ponerVentanita(ctx, !Preferencias.ventanita) }
+            }
+
             Seccion("Páginas")
             Grupo {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {

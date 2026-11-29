@@ -2,6 +2,7 @@ package com.yehu.liquid
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -127,6 +128,25 @@ fun EditorDireccion(p: Pestana) {
                 reverseLayout = true,
                 verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.Bottom)
             ) {
+                /* Navegar por mí: en vez de una lista de enlaces, una página armada con la respuesta */
+                if (texto.isNotEmpty() && texto != inicial && !p.privada && !Regex("^\\S+\\.\\S+$").matches(texto)) {
+                    item {
+                        Row(
+                            Modifier.padding(horizontal = 12.dp, vertical = 6.dp).fillMaxWidth()
+                                .clip(RoundedCornerShape(22.dp))
+                                .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(androidx.compose.ui.graphics.Color(0xFFFF8FB1), androidx.compose.ui.graphics.Color(0xFF8F7BFF), androidx.compose.ui.graphics.Color(0xFF6BE3C9))))
+                                .clickable { Navegador.editando = false; PedidoIA.navegar = texto }
+                                .padding(horizontal = 18.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("✦", fontSize = 18.sp, fontWeight = FontWeight.Black, color = androidx.compose.ui.graphics.Color.White)
+                            Column(Modifier.padding(start = 12.dp)) {
+                                Text("Navegar por mí", fontSize = 15.5.sp, fontWeight = FontWeight.Black, color = androidx.compose.ui.graphics.Color.White)
+                                Text("Busca, lee y te arma la respuesta", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f))
+                            }
+                        }
+                    }
+                }
                 items(sugerencias) { s ->
                     when (s) {
                         is Sugerencia.Buscar -> FilaSugerencia(IC_BUSCAR, s.texto, null, { campo = TextFieldValue(s.texto + " ", TextRange(s.texto.length + 1)) }) { ir(s.texto) }

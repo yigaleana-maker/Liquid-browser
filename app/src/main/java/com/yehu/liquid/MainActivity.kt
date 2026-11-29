@@ -137,6 +137,18 @@ class MainActivity : ComponentActivity(), Anfitrion {
             if (Navegador.verGuia) GuiaUso { Navegador.verGuia = false }
             if (Navegador.verAjustes) PantallaAjustes { Navegador.verAjustes = false }
             if (Navegador.verCerradas) DialogoCerradas { Navegador.verCerradas = false }
+            /* La IA: resumen de la página y "navegar por mí" */
+            PedidoIA.resumen?.let { u -> HojaResumen(u) { PedidoIA.resumen = null } }
+            PedidoIA.navegar?.let { q -> PantallaNavegarPorMi(q) { PedidoIA.navegar = null } }
+            /* La ventanita (vistazo o enlace de otra app) */
+            Ventana.url?.let { u ->
+                val externa = Ventana.externa
+                Ventanita(u, externa) {
+                    Ventana.cerrar()
+                    /* Si vino de otra app, al cerrarla regresas a esa app */
+                    if (externa) moveTaskToBack(true)
+                }
+            }
             AvisoPestanaCerrada(Modifier.align(androidx.compose.ui.Alignment.BottomCenter))
         }
 
@@ -187,13 +199,21 @@ class MainActivity : ComponentActivity(), Anfitrion {
             else -> null
         }
         if (texto.isNullOrBlank()) return
+        vieneDeFuera = i.action == Intent.ACTION_VIEW
         i.action = Intent.ACTION_MAIN
         Navegador.verPestanas = false
         Navegador.lista = null
         Navegador.editando = false
+        /* Enlaces de otras apps: en la ventanita rápida (si está prendida en Ajustes) */
+        if (i.action == Intent.ACTION_MAIN && Preferencias.ventanita && texto.startsWith("http") && vieneDeFuera) {
+            vieneDeFuera = false
+            Ventana.abrir(texto, true)
+            return
+        }
         val p = Navegador.actual
         if (p != null && p.enInicio && !p.privada) Navegador.abrir(p, texto) else Navegador.nueva(false, texto)
     }
+    private var vieneDeFuera = false
 
     override fun elegirArchivos(prompt: FilePrompt, resultado: GeckoResult<PromptResponse>) {
         esperandoArchivos?.let { (pr, r) -> r.complete(pr.dismiss()) }
@@ -252,6 +272,7 @@ class MainActivity : ComponentActivity(), Anfitrion {
         val imagen = elemento.srcUri?.takeIf { elemento.type == GeckoSession.ContentDelegate.ContextElement.TYPE_IMAGE }
         val opciones = ArrayList<Pair<String, () -> Unit>>()
         if (enlace != null) {
+            if (!p.privada) opciones += "Vistazo (sin salir de aquí)" to { Ventana.abrir(enlace, false) }
             opciones += "Abrir en pestaña nueva" to { abrirAlLado(enlace, p.privada) }
             if (!p.privada) opciones += "Abrir en pestaña privada" to { abrirAlLado(enlace, true) }
             opciones += "Copiar enlace" to { copiar(enlace) }

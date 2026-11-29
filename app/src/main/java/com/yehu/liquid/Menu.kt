@@ -95,6 +95,10 @@ fun MenuNavegador(p: Pestana) {
                     cerrar()
                     Navegador.buscandoEnPagina = true
                 }
+                FilaMenu(IC_LECTURA, "✦ Resumir esta página") {
+                    cerrar()
+                    PedidoIA.resumen = p.url
+                }
                 FilaMenu(IC_LECTURA, if (p.url.startsWith("about:reader")) "Salir del modo lectura" else "Modo lectura") {
                     cerrar()
                     Navegador.alternarLectura(p)

@@ -102,9 +102,21 @@ fun PantallaNavegador(p: Pestana) {
                 awaitPointerEventScope {
                     var inicioY = 0f
                     var activo = false
+                    var pellizcoInicio = 0f
+                    var pellizcoHecho = false
                     while (true) {
                         val ev = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
                         val c = ev.changes.firstOrNull() ?: continue
+                        /* Pellizcar para resumir: juntar mucho dos dedos sobre la página */
+                        val dedos = ev.changes.filter { it.pressed }
+                        if (dedos.size == 2) {
+                            val d = (dedos[0].position - dedos[1].position).getDistance()
+                            if (pellizcoInicio <= 0f) pellizcoInicio = d
+                            else if (!pellizcoHecho && d < pellizcoInicio * 0.45f && pellizcoInicio > 300f && !p.enInicio && !p.privada) {
+                                pellizcoHecho = true
+                                PedidoIA.resumen = p.url
+                            }
+                        } else if (dedos.isEmpty()) { pellizcoInicio = 0f; pellizcoHecho = false }
                         if (ev.changes.size > 1) { activo = false; jalon = 0f; continue }
                         if (c.pressed && !c.previousPressed) { inicioY = c.position.y; activo = p.scrollY <= 0 }
                         else if (c.pressed && activo) {

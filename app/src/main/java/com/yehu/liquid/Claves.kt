@@ -44,6 +44,9 @@ object Preferencias {
         private set
     var oscurecer by mutableStateOf(Oscurecer.NUNCA)
         private set
+    /* Enlaces de otras apps en la ventanita rápida */
+    var ventanita by mutableStateOf(true)
+        private set
     /* Si nunca lo has elegido, no se toca lo que ya tenías prendido o apagado */
     var oscurecerElegido by mutableStateOf(false)
         private set
@@ -62,6 +65,7 @@ object Preferencias {
         forzarZoom = p.getBoolean("forzar_zoom", true)
         oscurecer = Oscurecer.entries.firstOrNull { it.name == p.getString("oscurecer", null) } ?: Oscurecer.NUNCA
         oscurecerElegido = p.contains("oscurecer")
+        ventanita = p.getBoolean("ventanita", true)
     }
 
     /* Lo que va dentro de Firefox: tamaño de letra y zoom */
@@ -74,6 +78,7 @@ object Preferencias {
     }
 
     fun ponerOscurecer(ctx: Context, o: Oscurecer) { oscurecer = o; oscurecerElegido = true; p(ctx).edit().putString("oscurecer", o.name).apply() }
+    fun ponerVentanita(ctx: Context, v: Boolean) { ventanita = v; p(ctx).edit().putBoolean("ventanita", v).apply() }
     fun ponerBuscador(ctx: Context, b: Buscador) { buscador = b; p(ctx).edit().putString("buscador", b.name).apply() }
     fun ponerGuardarClaves(ctx: Context, v: Boolean) { guardarClaves = v; p(ctx).edit().putBoolean("guardar_claves", v).apply() }
     fun ponerBorrarAlSalir(ctx: Context, v: Boolean) { borrarAlSalir = v; p(ctx).edit().putBoolean("borrar_al_salir", v).apply() }
