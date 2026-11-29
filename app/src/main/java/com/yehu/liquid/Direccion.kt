@@ -110,6 +110,12 @@ fun EditorDireccion(p: Pestana) {
         Navegador.abrir(p, t)
     }
 
+    /* Enlace instantáneo: directo al mejor resultado, sin lista */
+    fun directo(t: String) {
+        Navegador.editando = false
+        Navegador.abrir(p, "https://duckduckgo.com/?q=" + android.net.Uri.encode("\\" + t))
+    }
+
     Box(
         Modifier
             .fillMaxSize()
@@ -143,6 +149,22 @@ fun EditorDireccion(p: Pestana) {
                             Column(Modifier.padding(start = 12.dp)) {
                                 Text("Navegar por mí", fontSize = 15.5.sp, fontWeight = FontWeight.Black, color = androidx.compose.ui.graphics.Color.White)
                                 Text("Busca, lee y te arma la respuesta", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f))
+                            }
+                        }
+                    }
+                    item {
+                        Row(
+                            Modifier.padding(horizontal = 12.dp, vertical = 2.dp).fillMaxWidth()
+                                .clip(RoundedCornerShape(22.dp))
+                                .clickable { directo(texto) }
+                                .vidrio(RoundedCornerShape(22.dp), null, sombra = 0.dp)
+                                .padding(horizontal = 18.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("⚡", fontSize = 16.sp)
+                            Column(Modifier.padding(start = 12.dp)) {
+                                Text("Ir directo", fontSize = 15.sp, fontWeight = FontWeight.Black, color = esquema.onSurface)
+                                Text("Al mejor resultado, sin lista de enlaces", fontSize = 12.5.sp, color = esquema.onSurface.copy(alpha = 0.6f))
                             }
                         }
                     }
@@ -202,7 +224,11 @@ fun EditorDireccion(p: Pestana) {
                             textStyle = TextStyle(fontFamily = Nunito, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = esquema.onSurface),
                             cursorBrush = SolidColor(esquema.primary),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go, autoCorrectEnabled = false),
-                            keyboardActions = KeyboardActions(onGo = { ir(campo.text) }),
+                            keyboardActions = KeyboardActions(onGo = {
+                                val t = campo.text.trim()
+                                val esDireccion = aDireccion(t).let { !it.contains("?q=") && !it.contains("query=") }
+                                if (Preferencias.instantaneos && !esDireccion && !p.privada) directo(t) else ir(t)
+                            }),
                             modifier = Modifier.fillMaxWidth().focusRequester(foco)
                         )
                     }

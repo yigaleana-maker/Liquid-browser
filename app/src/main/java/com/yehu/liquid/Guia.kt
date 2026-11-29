@@ -47,6 +47,10 @@ private val PAGINAS: List<Triple<ImageVector, String, String>> = listOf(
     Triple(IC_LECTURA, "✦ Resumir y Navegar por mí", "Pellizca una página (junta dos dedos) o ⋯ → Resumir para ver lo importante. Al buscar, toca \"Navegar por mí\": Liquid lee varios sitios y te arma la respuesta con sus fuentes."),
     Triple(IC_FLECHA_DIAGONAL, "Vistazo y ventanita", "Mantén presionado un enlace → Vistazo para verlo flotando sin salir. Los enlaces de otras apps se abren en esa ventanita; si te interesa, Abrir en Liquid."),
     Triple(IC_TEMA, "Personalizar un sitio", "En ⋯ → Personalizar este sitio cambias su letra, el tamaño del texto, el tono de color y quitas barras pegajosas. Se queda así cada vez que vuelvas."),
+    Triple(IC_GUIA, "Llamar a Liquid", "En Inicio acerca el teléfono al oído (o toca 📞 Llamar a Liquid) y pregunta en voz alta: te contesta hablando y te deja la respuesta con sus fuentes."),
+    Triple(IC_BUSCAR, "Ir directo", "Al escribir una búsqueda, ⚡ Ir directo te lleva al mejor resultado sin lista de enlaces. En Ajustes puedes hacer que Enter siempre vaya directo."),
+    Triple(IC_ATRAS, "Atrás y adelante", "Con la barra hecha gotita, deslízala a la izquierda para ir atrás y a la derecha para ir adelante. Mantén presionado ‹ para ir adelante."),
+    Triple(IC_ESCUDO, "Sin avisos de cookies", "Liquid rechaza solo los avisos de \"acepta las cookies\" (se apaga en Ajustes → Como Arc)."),
     Triple(IC_ESTRELLA, "Se actualiza solo", "Cuando hay una versión nueva aparece en Inicio: toca Actualizar y se instala encima, sin perder tus pestañas ni favoritos.")
 )
 

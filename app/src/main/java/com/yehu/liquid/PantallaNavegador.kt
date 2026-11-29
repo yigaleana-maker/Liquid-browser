@@ -13,6 +13,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -114,6 +115,7 @@ fun PantallaNavegador(p: Pestana) {
                             if (pellizcoInicio <= 0f) pellizcoInicio = d
                             else if (!pellizcoHecho && d < pellizcoInicio * 0.45f && pellizcoInicio > 300f && !p.enInicio && !p.privada) {
                                 pellizcoHecho = true
+                                Vibra.doble()
                                 PedidoIA.resumen = p.url
                             }
                         } else if (dedos.isEmpty()) { pellizcoInicio = 0f; pellizcoHecho = false }
@@ -123,7 +125,7 @@ fun PantallaNavegador(p: Pestana) {
                             if (p.scrollY > 0) { activo = false; jalon = 0f }
                             else jalon = ((c.position.y - inicioY) * 0.5f).coerceIn(0f, umbralRecarga * 1.4f)
                         } else if (!c.pressed && c.previousPressed) {
-                            if (activo && jalon >= umbralRecarga) Navegador.recargar()
+                            if (activo && jalon >= umbralRecarga) { Vibra.clic(); Navegador.recargar() }
                             activo = false; jalon = 0f
                         }
                     }
@@ -253,7 +255,9 @@ private fun BarraDireccion(p: Pestana, haze: HazeState?) {
     ) {
         CirculoVidrio(
             IC_ATRAS, "Atrás", haze,
-            activo = p.puedeAtras || (!p.enInicio && p.volverAInicio), lente = true
+            activo = p.puedeAtras || (!p.enInicio && p.volverAInicio), lente = true,
+            /* Mantener presionado: adelante */
+            onLargo = { if (p.puedeAdelante) { Vibra.tic(); Navegador.adelante() } }
         ) { Navegador.atras() }
         AnimatedVisibility(
             visible = p.puedeAdelante,
@@ -442,8 +446,22 @@ private fun BarraBuscarEnPagina(haze: HazeState?) {
 @Composable
 private fun BarraGota(p: Pestana) {
     Box(Modifier.fillMaxWidth().height(ALTO_COMPACTA + 8.dp).padding(bottom = 6.dp), contentAlignment = Alignment.BottomCenter) {
+        /* En la gotita: deslizar a la izquierda = atrás, a la derecha = adelante */
+        var dxGota by remember { mutableStateOf(0f) }
         Box(
             Modifier
+                .graphicsLayer { translationX = dxGota * 0.35f }
+                .pointerInput(p.id) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { dxGota = 0f },
+                        onDragEnd = {
+                            if (dxGota < -120f && p.puedeAtras) { Vibra.tic(); Navegador.atras() }
+                            else if (dxGota > 120f && p.puedeAdelante) { Vibra.tic(); Navegador.adelante() }
+                            dxGota = 0f
+                        },
+                        onDragCancel = { dxGota = 0f }
+                    ) { c, d -> c.consume(); dxGota += d }
+                }
                 .elastico(RoundedCornerShape(20.dp))
                 .tocable { Navegador.barraCompacta = false }
                 .height(ALTO_COMPACTA - 6.dp)

@@ -115,6 +115,28 @@ fun PantallaAjustes(onCerrar: () -> Unit) {
                 }
             }
 
+            Seccion("Como Arc")
+            Grupo {
+                FilaAjuste("Rechazar avisos de cookies", "Los avisos de \"acepta las cookies\" se rechazan solos",
+                    derecha = { Switch(Preferencias.quitarCookies, { Preferencias.ponerQuitarCookies(ctx, it) }) }) { Preferencias.ponerQuitarCookies(ctx, !Preferencias.quitarCookies) }
+                FilaAjuste("Ir directo al buscar", "Al dar Enter vas al mejor resultado, sin lista de enlaces",
+                    derecha = { Switch(Preferencias.instantaneos, { Preferencias.ponerInstantaneos(ctx, it) }) }) { Preferencias.ponerInstantaneos(ctx, !Preferencias.instantaneos) }
+                FilaAjuste("Títulos ordenados", "La IA les pone a tus pestañas nombres cortos y claros",
+                    derecha = { Switch(Preferencias.titulosIA, { Preferencias.ponerTitulosIA(ctx, it) }) }) { Preferencias.ponerTitulosIA(ctx, !Preferencias.titulosIA) }
+                FilaAjuste("Llamar acercando al oído", "En Inicio, acerca el teléfono al oído y pregunta en voz alta",
+                    derecha = { Switch(Preferencias.llamada, { Preferencias.ponerLlamada(ctx, it) }) }) { Preferencias.ponerLlamada(ctx, !Preferencias.llamada) }
+                FilaAjuste("Vibraciones", "Un toque suave al cambiar de espacio, fijar o cerrar",
+                    derecha = { Switch(Preferencias.vibrar, { Preferencias.ponerVibrar(ctx, it) }) }) { Preferencias.ponerVibrar(ctx, !Preferencias.vibrar) }
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Text("Archivar pestañas sin usar", fontSize = 15.5.sp, fontWeight = FontWeight.Bold, color = esquema.onSurface)
+                    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(12 to "12 h", 24 to "1 día", 168 to "1 semana", 0 to "Nunca").forEach { (h, n) ->
+                            androidx.compose.material3.FilterChip(Preferencias.archivarHoras == h, { Preferencias.ponerArchivarHoras(ctx, h) }, label = { Text(n) })
+                        }
+                    }
+                }
+            }
+
             Seccion("Enlaces de otras apps")
             Grupo {
                 FilaAjuste("Abrir en ventanita rápida", "Lo que abres desde WhatsApp u otras apps sale en una ventanita de cristal; si te interesa, Abrir en Liquid",

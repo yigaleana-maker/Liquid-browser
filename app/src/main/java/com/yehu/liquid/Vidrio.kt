@@ -21,6 +21,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
@@ -143,12 +145,16 @@ fun CirculoVidrio(
     tinte: Color? = null,
     colorIcono: Color? = null,
     lente: Boolean = false,
+    onLargo: (() -> Unit)? = null,
     onClick: () -> Unit
 ) {
     Box(
         modifier
             .elastico(CircleShape)
-            .tocable { if (activo) onClick() }
+            .then(
+                if (onLargo != null) Modifier.pointerInput(activo) { detectTapGestures(onTap = { if (activo) onClick() }, onLongPress = { onLargo() }) }
+                else Modifier.tocable { if (activo) onClick() }
+            )
             .size(tamano)
             .vidrio(CircleShape, haze, tinte, radio = tamano / 2, lente = lente),
         contentAlignment = Alignment.Center

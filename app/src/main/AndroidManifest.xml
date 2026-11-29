@@ -68,6 +68,14 @@
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/archivos" />
         </provider>
 
+        <!-- Widget de búsqueda -->
+        <receiver android:name=".WidgetBusqueda" android:exported="true" android:label="Buscar con Liquid">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_busqueda_info" />
+        </receiver>
+
         <!-- Las descargas siguen aunque cierres el navegador -->
         <service
             android:name=".ServicioDescargas"

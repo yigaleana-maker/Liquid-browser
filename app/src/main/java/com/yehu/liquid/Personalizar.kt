@@ -67,7 +67,7 @@ object Personalizar {
             val c = ctx ?: return null
             val host = (message as? JSONObject)?.optString("host").orEmpty()
             val b = de(c, host)
-            val r = JSONObject().put("activo", b.activo)
+            val r = JSONObject().put("activo", b.activo).put("cookies", Preferencias.quitarCookies)
                 .put("fuente", FUENTES.getOrNull(b.fuente)?.second.orEmpty())
                 .put("texto", b.texto)
                 .put("filtro", TONOS.getOrNull(b.tono)?.second.orEmpty())
@@ -158,6 +158,7 @@ object Fijadas {
 
     fun esta(c: Context, url: String) = de(c).any { hostDe(it.url) == hostDe(url) }
     fun alternar(c: Context, url: String, titulo: String): Boolean {
+        Vibra.clic()
         val l = de(c)
         return if (esta(c, url)) { poner(c, l.filterNot { hostDe(it.url) == hostDe(url) }); false }
         else { poner(c, (l + Sitio(url, titulo)).take(12)); true }

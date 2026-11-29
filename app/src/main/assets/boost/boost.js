@@ -4,6 +4,7 @@
   try {
     r = await browser.runtime.sendNativeMessage("liquid", { host: location.hostname.replace(/^www\./, "") });
   } catch (e) { return; }
+  if (r && r.cookies) quitarCookies();
   if (!r || !r.activo) return;
   let css = "";
   if (r.fuente) css += `html, body, body *:not(i):not([class*="icon"]):not([class*="Icon"]) { font-family: ${r.fuente} !important; }`;
@@ -24,3 +25,27 @@
     addEventListener("load", () => { quitar(); setTimeout(quitar, 1500); });
   }
 })();
+
+
+/* Quitar los avisos de cookies solo (como Arc): busca el botón de rechazar o "solo necesarias" y lo toca;
+   si no hay, cierra el aviso */
+function quitarCookies() {
+  const textos = /^(rechazar( todo| todas)?|rechazar cookies|no aceptar|solo (las )?(necesarias|esenciales)|usar solo (las )?necesarias|reject( all)?|decline( all)?|only (necessary|essential)|necessary only|deny|refuse( all)?|continuar sin aceptar|continue without accepting)$/i;
+  const selectores = ["#onetrust-reject-all-handler", ".ot-pc-refuse-all-handler", "#CybotCookiebotDialogBodyButtonDecline", "#didomi-notice-disagree-button", ".didomi-continue-without-agreeing", "[data-testid='uc-deny-all-button']", ".cmpboxbtnno", "#truste-consent-required", ".qc-cmp2-summary-buttons button[mode='secondary']", "button[aria-label*='Reject' i]", "button[aria-label*='Rechazar' i]"];
+  let intentos = 0;
+  const probar = () => {
+    intentos++;
+    for (const s of selectores) { const b = document.querySelector(s); if (b && b.offsetParent !== null) { b.click(); return true; } }
+    const botones = document.querySelectorAll("button, a[role='button'], [role='button'], input[type='button']");
+    for (const b of botones) {
+      const t = (b.innerText || b.value || "").trim().replace(/\s+/g, " ");
+      if (t.length < 40 && textos.test(t) && b.offsetParent !== null) { b.click(); return true; }
+    }
+    return false;
+  };
+  const vigilar = () => {
+    if (probar() || intentos > 12) return;
+    setTimeout(vigilar, 700);
+  };
+  if (document.readyState === "loading") addEventListener("DOMContentLoaded", vigilar); else vigilar();
+}

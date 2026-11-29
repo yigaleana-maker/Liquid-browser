@@ -80,6 +80,7 @@ class MainActivity : ComponentActivity(), Anfitrion {
         /* ¿Hay versión nueva? ¿Se acaba de actualizar? */
         Actualizador.revisarTodo(this)
         Preferencias.cargar(this)
+        Vibra.iniciar(this)
         setContent {
             val p = Navegador.actual
             /* Las pestañas privadas se ven en oscuro, para que siempre sepas dónde estás */
@@ -138,6 +139,7 @@ class MainActivity : ComponentActivity(), Anfitrion {
             if (Navegador.verAjustes) PantallaAjustes { Navegador.verAjustes = false }
             if (Navegador.verCerradas) DialogoCerradas { Navegador.verCerradas = false }
             if (Navegador.personalizando && p != null && !p.enInicio) DialogoPersonalizar(p) { Navegador.personalizando = false }
+            PantallaLlamada()
             /* La IA: resumen de la página y "navegar por mí" */
             PedidoIA.resumen?.let { u -> HojaResumen(u) { PedidoIA.resumen = null } }
             PedidoIA.navegar?.let { q -> PantallaNavegarPorMi(q) { PedidoIA.navegar = null } }
@@ -190,6 +192,11 @@ class MainActivity : ComponentActivity(), Anfitrion {
     /* Enlaces de otras apps, búsquedas y texto compartido: se abren en una pestaña nueva */
     private fun abrirIntent(i: Intent?) {
         i ?: return
+        /* Desde el widget: buscar o llamar */
+        when (i.action) {
+            "com.yehu.liquid.BUSCAR" -> { i.action = Intent.ACTION_MAIN; Navegador.verPestanas = false; Navegador.nueva(false); return }
+            "com.yehu.liquid.LLAMAR" -> { i.action = Intent.ACTION_MAIN; Navegador.verPestanas = false; Llamada.empezar(this); return }
+        }
         val texto = when (i.action) {
             Intent.ACTION_VIEW -> i.dataString
             Intent.ACTION_WEB_SEARCH -> i.getStringExtra(SearchManager.QUERY)
@@ -322,6 +329,14 @@ class MainActivity : ComponentActivity(), Anfitrion {
     override fun onPause() {
         super.onPause()
         Navegador.guardar()
+        Llamada.dejarDeVigilar()
+        Llamada.terminar()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        /* Llamar a Liquid: acercar el teléfono al oído en Inicio */
+        if (Preferencias.llamada) Llamada.vigilar(this)
     }
 
     override fun onDestroy() {

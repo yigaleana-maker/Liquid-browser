@@ -574,7 +574,7 @@ private fun TarjetaPestana(
             Text(
                 when {
                     p.enInicio -> if (p.privada) "Pestaña privada" else "Inicio"
-                    else -> p.titulo.ifBlank { hostDe(p.url) }
+                    else -> p.tituloCorto ?: p.titulo.ifBlank { hostDe(p.url) }
                 },
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,

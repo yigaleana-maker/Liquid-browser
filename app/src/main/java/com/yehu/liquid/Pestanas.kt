@@ -43,6 +43,8 @@ class Pestana(val privada: Boolean, url: String = "", titulo: String = "", espac
     /* El idioma de la página (lo detecta Firefox) y si ya está traducida */
     var idioma by mutableStateOf<String?>(null)
     var traducida by mutableStateOf(false)
+    /* El nombre corto que le pone la IA (Títulos ordenados) */
+    var tituloCorto by mutableStateOf<String?>(null)
     /* Qué tan abajo va la página (para jalar y recargar solo cuando está hasta arriba) */
     var scrollY = 0
 
@@ -174,7 +176,7 @@ object Navegador {
         /* Las que no abriste en un día se archivan solas (la que tenías abierta se queda) */
         val ahora = System.currentTimeMillis()
         val actualGuardada = guardadas.getOrNull(i)
-        val (viejas, vigentes) = guardadas.partition { it != actualGuardada && it.url.isNotEmpty() && ahora - it.cuando > Archivadas.UN_DIA && !Fijadas.algunaVez(act, it.url) }
+        val (viejas, vigentes) = guardadas.partition { it != actualGuardada && it.url.isNotEmpty() && Preferencias.archivarHoras > 0 && ahora - it.cuando > Preferencias.archivarHoras * 3_600_000L && !Fijadas.algunaVez(act, it.url) }
         Archivadas.agregar(act, viejas)
         vigentes.forEach { g ->
             val e = espaciosGuardados.getOrNull(guardadas.indexOf(g))?.takeIf { id -> Espacios.lista.any { it.id == id } } ?: Espacios.actual
@@ -258,6 +260,7 @@ object Navegador {
     }
 
     fun cerrar(p: Pestana) {
+        Vibra.tic()
         if (!p.privada && !p.enInicio) {
             val c = p.url to p.titulo.ifBlank { hostDe(p.url) }
             cerradas.remove(c); cerradas.add(0, c)
@@ -460,6 +463,7 @@ object Navegador {
             override fun onPageStop(session: GeckoSession, success: Boolean) {
                 if (p.sesion != session) return
                 p.progreso = 100
+                TitulosIA.ordenar(p)
                 if (p == actual) {
                     guardar()
                     principal.postDelayed({ if (p == actual) capturar(p) }, 800)
@@ -484,6 +488,7 @@ object Navegador {
             ) {
                 if (p.sesion != session || url == null || url == "about:blank") return
                 val otroSitio = hostDe(url) != hostDe(p.url)
+                if (url != p.url) p.tituloCorto = null
                 p.url = url
                 if (otroSitio || p.icono == null) {
                     p.icono = Iconos.de(ctx, url)

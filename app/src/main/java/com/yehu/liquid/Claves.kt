@@ -44,6 +44,24 @@ object Preferencias {
         private set
     var oscurecer by mutableStateOf(Oscurecer.NUNCA)
         private set
+    /* Rechazar solos los avisos de cookies */
+    var quitarCookies by mutableStateOf(true)
+        private set
+    /* Cuándo se archivan las pestañas sin usar (horas; 0 = nunca) */
+    var archivarHoras by mutableIntStateOf(24)
+        private set
+    /* Títulos cortos y claros para las pestañas, con IA */
+    var titulosIA by mutableStateOf(true)
+        private set
+    /* Al buscar, ir directo al mejor resultado */
+    var instantaneos by mutableStateOf(false)
+        private set
+    /* Llamar a Liquid acercando el teléfono al oído */
+    var llamada by mutableStateOf(true)
+        private set
+    /* Vibraciones suaves */
+    var vibrar by mutableStateOf(true)
+        private set
     /* Enlaces de otras apps en la ventanita rápida */
     var ventanita by mutableStateOf(true)
         private set
@@ -66,6 +84,12 @@ object Preferencias {
         oscurecer = Oscurecer.entries.firstOrNull { it.name == p.getString("oscurecer", null) } ?: Oscurecer.NUNCA
         oscurecerElegido = p.contains("oscurecer")
         ventanita = p.getBoolean("ventanita", true)
+        quitarCookies = p.getBoolean("quitar_cookies", true)
+        archivarHoras = p.getInt("archivar_horas", 24)
+        titulosIA = p.getBoolean("titulos_ia", true)
+        vibrar = p.getBoolean("vibrar", true)
+        instantaneos = p.getBoolean("instantaneos", false)
+        llamada = p.getBoolean("llamada", true)
     }
 
     /* Lo que va dentro de Firefox: tamaño de letra y zoom */
@@ -78,6 +102,12 @@ object Preferencias {
     }
 
     fun ponerOscurecer(ctx: Context, o: Oscurecer) { oscurecer = o; oscurecerElegido = true; p(ctx).edit().putString("oscurecer", o.name).apply() }
+    fun ponerQuitarCookies(ctx: Context, v: Boolean) { quitarCookies = v; p(ctx).edit().putBoolean("quitar_cookies", v).apply() }
+    fun ponerArchivarHoras(ctx: Context, v: Int) { archivarHoras = v; p(ctx).edit().putInt("archivar_horas", v).apply() }
+    fun ponerTitulosIA(ctx: Context, v: Boolean) { titulosIA = v; p(ctx).edit().putBoolean("titulos_ia", v).apply() }
+    fun ponerInstantaneos(ctx: Context, v: Boolean) { instantaneos = v; p(ctx).edit().putBoolean("instantaneos", v).apply() }
+    fun ponerLlamada(ctx: Context, v: Boolean) { llamada = v; p(ctx).edit().putBoolean("llamada", v).apply() }
+    fun ponerVibrar(ctx: Context, v: Boolean) { vibrar = v; p(ctx).edit().putBoolean("vibrar", v).apply() }
     fun ponerVentanita(ctx: Context, v: Boolean) { ventanita = v; p(ctx).edit().putBoolean("ventanita", v).apply() }
     fun ponerBuscador(ctx: Context, b: Buscador) { buscador = b; p(ctx).edit().putString("buscador", b.name).apply() }
     fun ponerGuardarClaves(ctx: Context, v: Boolean) { guardarClaves = v; p(ctx).edit().putBoolean("guardar_claves", v).apply() }

@@ -110,6 +110,21 @@ fun PaginaInicio(p: Pestana, modifier: Modifier = Modifier) {
                     modifier = Modifier.padding(start = 12.dp)
                 )
             }
+            /* Llamar a Liquid: también acercando el teléfono al oído */
+            if (!p.privada) {
+                val ctxL = LocalContext.current
+                Row(
+                    Modifier.padding(top = 12.dp).align(Alignment.CenterHorizontally)
+                        .elastico(RoundedCornerShape(20.dp), intensidad = 0.5f)
+                        .tocable { (ctxL as? MainActivity)?.let { Llamada.empezar(it) } }
+                        .vidrio(RoundedCornerShape(20.dp), null, sombra = 4.dp, radio = 20.dp, lente = true)
+                        .padding(horizontal = 16.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("📞", fontSize = 14.sp)
+                    Text("Llamar a Liquid", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = esquema.onSurface, modifier = Modifier.padding(start = 8.dp))
+                }
+            }
             if (!p.privada) AvisosActualizacion()
 
             if (!p.privada || favoritos.isNotEmpty()) {

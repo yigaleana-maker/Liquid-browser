@@ -77,6 +77,7 @@ object Espacios {
     /* Pasar a otro espacio: se abre su última pestaña (o una nueva) */
     fun cambiar(id: Int) {
         if (lista.none { it.id == id }) return
+        if (actual != id) Vibra.tic()
         actual = id
         guardar()
         val suyas = Navegador.normales()
