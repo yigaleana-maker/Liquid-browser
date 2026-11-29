@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -68,12 +69,36 @@ fun Modifier.vidrio(forma: Shape, haze: HazeState?, tinte: Color? = null, sombra
     /* Solo lo que flota FUERA de lo grabado (la barra de abajo) puede usar la lente: un vidrio dentro de lo
        grabado se copiaría a sí mismo */
     val conLente = lente && Build.VERSION.SDK_INT >= 33 && FondoCristal.actual != null
-    m = if (conLente) {
-        m.fondoCristal(
-            radio, fondo, base.copy(alpha = if (tinte != null) 0.55f else if (oscuro) 0.30f else 0.26f),
-            base.copy(alpha = 0.94f), banda = 14.dp, toque = toque, difuminado = 6.dp
+    if (conLente) {
+        /* Igual que el vidrio de WhyType: lente que dobla fuerte en la orilla, tinte en degradado,
+           el reflejo de arriba como vidrio grueso y un borde de luz marcado */
+        m = m.fondoCristal(radio, fondo, Color.Transparent, base.copy(alpha = 0.94f), banda = 18.dp, toque = toque, difuminado = 5.dp)
+        val fuerte = tinte != null
+        m = m.background(
+            Brush.verticalGradient(
+                if (oscuro) listOf(Color(0xFF4A443D).copy(alpha = if (fuerte) 0.55f else 0.30f), Color(0xFF2E2A25).copy(alpha = if (fuerte) 0.45f else 0.16f))
+                else listOf((tinte ?: Color.White).copy(alpha = if (fuerte) 0.55f else 0.30f), (tinte ?: Color(0xFFF2ECE0)).copy(alpha = if (fuerte) 0.45f else 0.12f))
+            )
         )
-    } else if (haze != null && Build.VERSION.SDK_INT >= 31) {
+        m = m.drawBehind {
+            val r = radio.toPx().coerceAtMost(size.minDimension / 2f)
+            val margen = 8.dp.toPx().coerceAtMost(size.width / 4f)
+            drawRoundRect(
+                Brush.verticalGradient(
+                    0f to Color.White.copy(alpha = if (oscuro) 0.16f else 0.36f), 0.35f to Color.Transparent,
+                    startY = 3.dp.toPx(), endY = size.height
+                ),
+                topLeft = androidx.compose.ui.geometry.Offset(margen, 3.dp.toPx()),
+                size = androidx.compose.ui.geometry.Size(size.width - margen * 2, size.height - 3.dp.toPx()),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius((r - 3.dp.toPx()).coerceAtLeast(0f))
+            )
+        }
+        val bordeLente = Brush.verticalGradient(
+            listOf(Color.White.copy(alpha = if (oscuro) 0.42f else 0.85f), Color.White.copy(alpha = if (oscuro) 0.06f else 0.18f))
+        )
+        return m.border(1.2.dp, bordeLente, forma)
+    }
+    m = if (haze != null && Build.VERSION.SDK_INT >= 31) {
         m.hazeEffect(
             haze,
             HazeStyle(

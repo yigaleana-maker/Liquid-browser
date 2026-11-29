@@ -255,7 +255,7 @@ fun AvisosActualizacion() {
     val ctx = LocalContext.current
     val esquema = MaterialTheme.colorScheme
     Actualizador.novedades?.let { n ->
-        Column(Modifier.padding(top = 18.dp).fillMaxWidth().vidrio(RoundedCornerShape(22.dp), null, sombra = 0.dp).padding(18.dp)) {
+        Column(Modifier.padding(top = 18.dp).fillMaxWidth().vidrio(RoundedCornerShape(22.dp), null, sombra = 0.dp, radio = 22.dp, lente = true).padding(18.dp)) {
             Text("✨ Qué hay de nuevo", fontSize = 18.sp, fontWeight = FontWeight.Black, color = esquema.onBackground)
             Text("Liquid ${n.version}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = esquema.primary, modifier = Modifier.padding(top = 2.dp))
             Text(n.notas.lines().filter { it.isNotBlank() }.take(8).joinToString("\n"), fontSize = 14.sp, color = esquema.onBackground.copy(alpha = 0.75f), modifier = Modifier.padding(top = 8.dp))
@@ -263,7 +263,7 @@ fun AvisosActualizacion() {
         }
     }
     Actualizador.disponible?.let { n ->
-        Column(Modifier.padding(top = 18.dp).fillMaxWidth().vidrio(RoundedCornerShape(22.dp), null, sombra = 0.dp).padding(18.dp)) {
+        Column(Modifier.padding(top = 18.dp).fillMaxWidth().vidrio(RoundedCornerShape(22.dp), null, sombra = 0.dp, radio = 22.dp, lente = true).padding(18.dp)) {
             Text("Versión nueva", fontSize = 18.sp, fontWeight = FontWeight.Black, color = esquema.onBackground)
             Text("${n.nombre} está lista. Se instala encima: tus pestañas, favoritos e historial se quedan.", fontSize = 14.sp, color = esquema.onBackground.copy(alpha = 0.75f), modifier = Modifier.padding(top = 6.dp))
             if (n.notas.isNotBlank()) Text(n.notas.lines().filter { it.isNotBlank() }.take(6).joinToString("\n"), fontSize = 13.5.sp, color = esquema.onBackground.copy(alpha = 0.6f), modifier = Modifier.padding(top = 8.dp))

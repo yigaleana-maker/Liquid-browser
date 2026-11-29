@@ -227,7 +227,7 @@ fun CuadriculaPestanas() {
                     Modifier
                         .weight(1f)
                         .height(48.dp)
-                        .vidrio(RoundedCornerShape(24.dp), haze)
+                        .vidrio(RoundedCornerShape(24.dp), haze, radio = 24.dp, lente = true)
                         .padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -245,12 +245,12 @@ fun CuadriculaPestanas() {
                     }
                 }
                 Spacer(Modifier.width(10.dp))
-                CirculoVidrio(IC_CERRAR, "Cerrar búsqueda", haze) {
+                CirculoVidrio(IC_CERRAR, "Cerrar búsqueda", haze, lente = true) {
                     buscando = false
                     filtro = ""
                 }
             } else {
-                CirculoVidrio(IC_BUSCAR, "Buscar pestañas", haze) { buscando = true }
+                CirculoVidrio(IC_BUSCAR, "Buscar pestañas", haze, lente = true) { buscando = true }
                 Spacer(Modifier.weight(1f))
                 if (seleccionando) {
                     val todasElegidas = lista.isNotEmpty() && lista.all { it.id in elegidas }
@@ -267,12 +267,12 @@ fun CuadriculaPestanas() {
                                     elegidas.addAll(lista.map { it.id })
                                 }
                             }
-                            .vidrio(RoundedCornerShape(24.dp), haze)
+                            .vidrio(RoundedCornerShape(24.dp), haze, radio = 24.dp, lente = true)
                             .padding(horizontal = 18.dp, vertical = 13.dp)
                     )
                 } else {
                     Box {
-                        CirculoVidrio(IC_PUNTOS, "Más opciones", haze) { menu = true }
+                        CirculoVidrio(IC_PUNTOS, "Más opciones", haze, lente = true) { menu = true }
                     }
                 }
             }
@@ -292,7 +292,7 @@ fun CuadriculaPestanas() {
                         .windowInsetsPadding(WindowInsets.statusBars)
                         .padding(top = 66.dp, end = 16.dp)
                         .width(250.dp)
-                        .vidrio(RoundedCornerShape(26.dp), haze)
+                        .vidrio(RoundedCornerShape(26.dp), haze, radio = 26.dp, lente = true)
                         .padding(vertical = 8.dp)
                 ) {
                     OpcionMenu(IC_LISTO, "Seleccionar pestañas") {
@@ -331,7 +331,7 @@ fun CuadriculaPestanas() {
                     fontSize = 15.sp, fontWeight = FontWeight.Black, color = esquema.onSurface,
                     modifier = Modifier
                         .tocable { terminar() }
-                        .vidrio(RoundedCornerShape(26.dp), haze)
+                        .vidrio(RoundedCornerShape(26.dp), haze, radio = 26.dp, lente = true)
                         .padding(horizontal = 22.dp, vertical = 15.dp)
                 )
                 Spacer(Modifier.weight(1f))
@@ -347,11 +347,11 @@ fun CuadriculaPestanas() {
                                 terminar()
                             }
                         }
-                        .vidrio(RoundedCornerShape(26.dp), haze, tinte = if (n == 0) null else Color(0xFFE5383B))
+                        .vidrio(RoundedCornerShape(26.dp), haze, tinte = if (n == 0) null else Color(0xFFE5383B), radio = 26.dp, lente = true)
                         .padding(horizontal = 22.dp, vertical = 15.dp)
                 )
             } else {
-                CirculoVidrio(IC_MAS, "Pestaña nueva", haze, tamano = 54.dp) {
+                CirculoVidrio(IC_MAS, "Pestaña nueva", haze, tamano = 54.dp, lente = true) {
                     Navegador.nueva(privada)
                     Navegador.verPestanas = false
                 }
@@ -377,7 +377,7 @@ private fun SelectorModo(privada: Boolean, normales: Int, haze: HazeState) {
         Modifier
             .height(54.dp)
             .width(ancho * 2 + 8.dp)
-            .vidrio(RoundedCornerShape(27.dp), haze)
+            .vidrio(RoundedCornerShape(27.dp), haze, radio = 27.dp, lente = true)
             .padding(4.dp)
     ) {
         Box(

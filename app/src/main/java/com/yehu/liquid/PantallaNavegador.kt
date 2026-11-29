@@ -86,7 +86,6 @@ fun PantallaNavegador(p: Pestana) {
                 Modifier
                     .fillMaxSize()
                     .hazeSource(haze)
-                    .grabarFondoCristal()
             )
         } else {
             /* En pantalla completa (videos) la página ocupa todo y la barra se esconde */

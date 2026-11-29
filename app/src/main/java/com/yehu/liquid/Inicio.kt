@@ -61,7 +61,8 @@ fun PaginaInicio(p: Pestana, modifier: Modifier = Modifier) {
     val esquema = MaterialTheme.colorScheme
 
     Box(modifier.background(esquema.background)) {
-        FondoGotas(p.privada)
+        /* Solo el degradado se "graba": así todo lo de encima (búsqueda, favoritos) es cristal líquido que lo dobla */
+        Box(Modifier.fillMaxSize().grabarFondoCristal()) { FondoGotas(p.privada) }
         Column(
             Modifier
                 .fillMaxSize()
@@ -97,7 +98,7 @@ fun PaginaInicio(p: Pestana, modifier: Modifier = Modifier) {
                     .height(62.dp)
                     .elastico(RoundedCornerShape(31.dp), intensidad = 0.5f)
                     .tocable { Navegador.editando = true }
-                    .vidrio(RoundedCornerShape(31.dp), null, sombra = 12.dp, radio = 31.dp)
+                    .vidrio(RoundedCornerShape(31.dp), null, sombra = 12.dp, radio = 31.dp, lente = true)
                     .padding(horizontal = 22.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -121,7 +122,7 @@ fun PaginaInicio(p: Pestana, modifier: Modifier = Modifier) {
                         color = esquema.onBackground.copy(alpha = 0.55f),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .vidrio(RoundedCornerShape(22.dp), null, sombra = 0.dp)
+                            .vidrio(RoundedCornerShape(22.dp), null, sombra = 0.dp, radio = 22.dp, lente = true)
                             .padding(18.dp)
                     )
                 } else {
@@ -185,7 +186,7 @@ private fun Cuadro(sitios: List<Sitio>, versionIconos: Int, onLargo: ((Sitio) ->
                         Box(
                             Modifier
                                 .size(64.dp)
-                                .vidrio(RoundedCornerShape(20.dp), null, sombra = 6.dp),
+                                .vidrio(RoundedCornerShape(20.dp), null, sombra = 6.dp, radio = 20.dp, lente = true),
                             contentAlignment = Alignment.Center
                         ) {
                             IconoSitio(icono, s.url, s.titulo, 34.dp)
