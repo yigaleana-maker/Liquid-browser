@@ -56,7 +56,6 @@ object Preferencias {
     /* Al buscar, ir directo al mejor resultado */
     var instantaneos by mutableStateOf(false)
         private set
-        private set
     /* Vibraciones suaves */
     var vibrar by mutableStateOf(true)
         private set
