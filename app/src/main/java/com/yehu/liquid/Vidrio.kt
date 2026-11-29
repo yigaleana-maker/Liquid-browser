@@ -42,7 +42,7 @@ import dev.chrisbanes.haze.hazeEffect
 /* Vidrio líquido: lo de atrás se ve desenfocado (Android 12+), con un tinte suave y un borde de luz.
    Sin HazeState (encima de una página web) es un vidrio esmerilado casi opaco. */
 @Composable
-fun Modifier.vidrio(forma: Shape, haze: HazeState?, tinte: Color? = null, sombra: Dp = 10.dp, radio: Dp = 26.dp): Modifier {
+fun Modifier.vidrio(forma: Shape, haze: HazeState?, tinte: Color? = null, sombra: Dp = 10.dp, radio: Dp = 26.dp, lente: Boolean = false): Modifier {
     /* El toque abomba el vidrio donde pones el dedo */
     val toque = rememberToqueCristal()
     val oscuro = LocalOscuro.current
@@ -65,8 +65,10 @@ fun Modifier.vidrio(forma: Shape, haze: HazeState?, tinte: Color? = null, sombra
     m = m.toqueCristal(toque, 0.03f).clip(forma)
     /* Cristal líquido de verdad (Android 13+): dobla lo de atrás en las orillas, separa un poco los colores
        como prisma y brilla en el borde siguiendo la inclinación del teléfono */
-    val lente = Build.VERSION.SDK_INT >= 33 && FondoCristal.actual != null
-    m = if (lente) {
+    /* Solo lo que flota FUERA de lo grabado (la barra de abajo) puede usar la lente: un vidrio dentro de lo
+       grabado se copiaría a sí mismo */
+    val conLente = lente && Build.VERSION.SDK_INT >= 33 && FondoCristal.actual != null
+    m = if (conLente) {
         m.fondoCristal(
             radio, fondo, base.copy(alpha = if (tinte != null) 0.55f else if (oscuro) 0.30f else 0.26f),
             base.copy(alpha = 0.94f), banda = 14.dp, toque = toque, difuminado = 6.dp
@@ -113,6 +115,7 @@ fun CirculoVidrio(
     activo: Boolean = true,
     tinte: Color? = null,
     colorIcono: Color? = null,
+    lente: Boolean = false,
     onClick: () -> Unit
 ) {
     Box(
@@ -120,7 +123,7 @@ fun CirculoVidrio(
             .elastico(CircleShape)
             .tocable { if (activo) onClick() }
             .size(tamano)
-            .vidrio(CircleShape, haze, tinte, radio = tamano / 2),
+            .vidrio(CircleShape, haze, tinte, radio = tamano / 2, lente = lente),
         contentAlignment = Alignment.Center
     ) {
         Icon(

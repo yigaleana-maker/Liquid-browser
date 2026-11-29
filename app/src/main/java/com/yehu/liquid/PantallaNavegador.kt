@@ -242,14 +242,14 @@ private fun BarraDireccion(p: Pestana, haze: HazeState?) {
     ) {
         CirculoVidrio(
             IC_ATRAS, "Atrás", haze,
-            activo = p.puedeAtras || (!p.enInicio && p.volverAInicio)
+            activo = p.puedeAtras || (!p.enInicio && p.volverAInicio), lente = true
         ) { Navegador.atras() }
         AnimatedVisibility(
             visible = p.puedeAdelante,
             enter = fadeIn() + expandHorizontally(),
             exit = fadeOut() + shrinkHorizontally()
         ) {
-            CirculoVidrio(IC_ADELANTE, "Adelante", haze) { Navegador.adelante() }
+            CirculoVidrio(IC_ADELANTE, "Adelante", haze, lente = true) { Navegador.adelante() }
         }
 
         /* La píldora de la dirección */
@@ -284,7 +284,7 @@ private fun BarraDireccion(p: Pestana, haze: HazeState?) {
                 }
                 .elastico(RoundedCornerShape(26.dp), intensidad = 0.6f)
                 .tocable { Navegador.editando = true }
-                .vidrio(RoundedCornerShape(26.dp), haze),
+                .vidrio(RoundedCornerShape(26.dp), haze, lente = true),
             contentAlignment = Alignment.Center
         ) {
             Row(
@@ -337,7 +337,7 @@ private fun BarraDireccion(p: Pestana, haze: HazeState?) {
                     Navegador.verPestanas = true
                 }
                 .size(48.dp)
-                .vidrio(CircleShape, haze, radio = 24.dp),
+                .vidrio(CircleShape, haze, radio = 24.dp, lente = true),
             contentAlignment = Alignment.Center
         ) {
             Box(
@@ -354,7 +354,7 @@ private fun BarraDireccion(p: Pestana, haze: HazeState?) {
                 )
             }
         }
-        CirculoVidrio(IC_PUNTOS, "Menú", haze) { Navegador.menuAbierto = true }
+        CirculoVidrio(IC_PUNTOS, "Menú", haze, lente = true) { Navegador.menuAbierto = true }
     }
 }
 
@@ -437,7 +437,7 @@ private fun BarraGota(p: Pestana) {
                 .tocable { Navegador.barraCompacta = false }
                 .height(ALTO_COMPACTA - 6.dp)
                 .width(200.dp)
-                .vidrio(RoundedCornerShape(20.dp), null, sombra = 8.dp, radio = 19.dp),
+                .vidrio(RoundedCornerShape(20.dp), null, sombra = 8.dp, radio = 19.dp, lente = true),
             contentAlignment = Alignment.Center
         ) {
             Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
