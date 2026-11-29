@@ -36,6 +36,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Icon
@@ -132,7 +133,17 @@ fun CuadriculaPestanas() {
     }
 
     Box(Modifier.fillMaxSize().background(esquema.background)) {
-        Box(Modifier.fillMaxSize().hazeSource(haze).grabarFondoCristal()) {
+        var arrastreEspacio by remember { mutableStateOf(0f) }
+        Box(Modifier.fillMaxSize().hazeSource(haze).grabarFondoCristal()
+            .pointerInput(privada) {
+                if (!privada) detectHorizontalDragGestures(
+                    onDragStart = { arrastreEspacio = 0f },
+                    onDragEnd = {
+                        if (arrastreEspacio < -160f) Espacios.siguiente(+1) else if (arrastreEspacio > 160f) Espacios.siguiente(-1)
+                        arrastreEspacio = 0f
+                    }
+                ) { _, d -> arrastreEspacio += d }
+            }) {
             FondoGotas(privada)
             if (todas.isEmpty()) {
                 Column(Modifier.align(Alignment.Center).padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -159,7 +170,7 @@ fun CuadriculaPestanas() {
                 state = estado,
                 contentPadding = PaddingValues(
                     start = 16.dp, end = 16.dp,
-                    top = barras.calculateTopPadding() + 76.dp,
+                    top = barras.calculateTopPadding() + if (privada) 76.dp else 122.dp,
                     bottom = nav.calculateBottomPadding() + 110.dp
                 ),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -276,6 +287,11 @@ fun CuadriculaPestanas() {
                     }
                 }
             }
+        }
+
+        /* Los espacios: una píldora por espacio con su color; desliza la cuadrícula a los lados para cambiar */
+        if (!privada && !seleccionando && !buscando) {
+            FilaEspacios(haze, Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(top = 66.dp))
         }
 
         /* Menú de la cuadrícula */
@@ -571,3 +587,79 @@ fun Modifier.combinedClickableSinEfecto(onClick: () -> Unit): Modifier =
         indication = null,
         onClick = onClick
     )
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun FilaEspacios(haze: HazeState, modifier: Modifier) {
+    val esquema = MaterialTheme.colorScheme
+    var editar by remember { mutableStateOf<Espacio?>(null) }
+    var crear by remember { mutableStateOf(false) }
+    androidx.compose.foundation.lazy.LazyRow(
+        modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        items(Espacios.lista.size) { i ->
+            val e = Espacios.lista[i]
+            val activo = e.id == Espacios.actual
+            val colores = PALETAS[e.paleta.coerceIn(0, PALETAS.size - 1)].second
+            Row(
+                Modifier
+                    .height(40.dp)
+                    .combinedClickable(onClick = { Espacios.cambiar(e.id) }, onLongClick = { editar = e })
+                    .vidrio(RoundedCornerShape(20.dp), haze, sombra = if (activo) 8.dp else 2.dp, radio = 20.dp, lente = true, tinte = if (activo) colores[0].copy(alpha = 0.9f) else null)
+                    .padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(Modifier.size(14.dp).clip(CircleShape).background(Brush.linearGradient(colores.take(2))))
+                Text(e.nombre, fontSize = 14.sp, fontWeight = if (activo) FontWeight.Black else FontWeight.Bold,
+                    color = if (activo) Color.White else esquema.onSurface, modifier = Modifier.padding(start = 8.dp))
+            }
+        }
+        item {
+            Box(Modifier.size(40.dp).tocable { crear = true }.vidrio(CircleShape, haze, sombra = 2.dp, radio = 20.dp, lente = true), contentAlignment = Alignment.Center) {
+                Icon(IC_MAS, "Espacio nuevo", Modifier.size(20.dp), tint = esquema.onSurface)
+            }
+        }
+    }
+    if (crear) DialogoEspacio(null) { crear = false }
+    editar?.let { e -> DialogoEspacio(e) { editar = null } }
+}
+
+/* Crear o editar un espacio: nombre y su degradado */
+@Composable
+private fun DialogoEspacio(e: Espacio?, onCerrar: () -> Unit) {
+    var nombre by remember { mutableStateOf(e?.nombre ?: "") }
+    var paleta by remember { mutableStateOf(e?.paleta ?: (Espacios.lista.size % PALETAS.size)) }
+    val esquema = MaterialTheme.colorScheme
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onCerrar,
+        title = { Text(if (e == null) "Espacio nuevo" else "Editar espacio", fontWeight = FontWeight.Black) },
+        text = {
+            Column {
+                androidx.compose.material3.OutlinedTextField(nombre, { nombre = it.take(24) }, label = { Text("Nombre (Escuela, Trabajo…)") }, singleLine = true)
+                Text("Su color", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp, bottom = 8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    PALETAS.forEachIndexed { i, (_, cols) ->
+                        Box(
+                            Modifier.size(36.dp).clip(CircleShape).background(Brush.linearGradient(cols))
+                                .then(if (i == paleta) Modifier.border(3.dp, esquema.onSurface, CircleShape) else Modifier)
+                                .clickable { paleta = i }
+                        )
+                    }
+                }
+                Text(PALETAS[paleta].first, fontSize = 13.sp, color = esquema.onSurface.copy(alpha = 0.6f), modifier = Modifier.padding(top = 6.dp))
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = {
+                if (e == null) Espacios.cambiar(Espacios.crear(nombre, paleta).id) else Espacios.editar(e.id, nombre, paleta)
+                onCerrar()
+            }) { Text(if (e == null) "Crear" else "Guardar", fontWeight = FontWeight.Black) }
+        },
+        dismissButton = {
+            if (e != null && Espacios.lista.size > 1) androidx.compose.material3.TextButton(onClick = { Espacios.borrar(e.id); onCerrar() }) { Text("Borrar", color = esquema.error) }
+            else androidx.compose.material3.TextButton(onClick = onCerrar) { Text("Cancelar") }
+        }
+    )
+}

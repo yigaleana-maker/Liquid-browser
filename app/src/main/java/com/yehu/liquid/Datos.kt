@@ -241,7 +241,13 @@ object PestanasGuardadas {
         emptyList<Sitio>() to 0
     }
 
-    fun guardar(ctx: Context, l: List<Sitio>, actual: Int) {
+    fun espacios(ctx: Context): List<Int> = try {
+        val a = JSONArray(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("pestanas_espacio", "[]") ?: "[]")
+        (0 until a.length()).map { a.getInt(it) }
+    } catch (e: Exception) { emptyList() }
+
+    fun guardar(ctx: Context, l: List<Sitio>, actual: Int, espacios: List<Int> = emptyList()) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("pestanas_espacio", JSONArray(espacios).toString()).apply()
         val arr = JSONArray()
         l.forEach { arr.put(JSONObject().put("url", it.url).put("titulo", it.titulo).put("cuando", it.cuando)) }
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()

@@ -216,7 +216,7 @@ fun FondoGotas(privada: Boolean) {
     val ola = androidx.compose.animation.core.rememberInfiniteTransition(label = "gotas")
     val t by ola.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(24000, easing = androidx.compose.animation.core.LinearEasing)), label = "t")
     val colores = if (privada) listOf(Color(0xFF5B3FD0), Color(0xFF1E5AA8), Color(0xFF8A2E8E), Color(0xFF2E3A8A))
-        else listOf(Color(0xFFFF8FB1), Color(0xFF8F7BFF), Color(0xFFFFB36B), Color(0xFF6BE3C9))
+        else Espacios.paleta()
     val alfa = if (oscuro || privada) 0.42f else 0.62f
     androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
         val w = size.width; val h = size.height

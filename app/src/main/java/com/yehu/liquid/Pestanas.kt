@@ -25,7 +25,9 @@ import org.mozilla.geckoview.GeckoView
 import org.mozilla.geckoview.WebResponse
 
 /* Una pestaña: su página, su vista previa para la cuadrícula y su sesión de Firefox (se crea al usarla) */
-class Pestana(val privada: Boolean, url: String = "", titulo: String = "") {
+class Pestana(val privada: Boolean, url: String = "", titulo: String = "", espacio: Int = Espacios.actual) {
+    /* A qué espacio pertenece (las privadas no tienen espacio) */
+    var espacio by mutableIntStateOf(espacio)
     val id = siguienteId++
     var url by mutableStateOf(url)
     var titulo by mutableStateOf(titulo)
@@ -154,7 +156,9 @@ object Navegador {
     private var anfitrion: Anfitrion? = null
     private val principal = Handler(Looper.getMainLooper())
 
-    fun normales() = pestanas.filter { !it.privada }
+    /* Las pestañas normales del espacio en que estás; todasNormales() son las de todos los espacios */
+    fun normales() = pestanas.filter { !it.privada && it.espacio == Espacios.actual }
+    fun todasNormales() = pestanas.filter { !it.privada }
     fun privadas() = pestanas.filter { it.privada }
 
     fun iniciar(act: Activity, a: Anfitrion) {
@@ -162,16 +166,22 @@ object Navegador {
         anfitrion = a
         Motor.de(act)
         if (pestanas.isNotEmpty()) return
+        Espacios.cargar(act)
+        val espaciosGuardados = PestanasGuardadas.espacios(act)
         val (guardadas, i) = PestanasGuardadas.leer(act)
         /* Las que no abriste en un día se archivan solas (la que tenías abierta se queda) */
         val ahora = System.currentTimeMillis()
         val actualGuardada = guardadas.getOrNull(i)
         val (viejas, vigentes) = guardadas.partition { it != actualGuardada && it.url.isNotEmpty() && ahora - it.cuando > Archivadas.UN_DIA }
         Archivadas.agregar(act, viejas)
-        vigentes.forEach { g -> pestanas.add(Pestana(false, g.url, g.titulo).also { it.ultimaVez = g.cuando }) }
+        vigentes.forEach { g ->
+            val e = espaciosGuardados.getOrNull(guardadas.indexOf(g))?.takeIf { id -> Espacios.lista.any { it.id == id } } ?: Espacios.actual
+            pestanas.add(Pestana(false, g.url, g.titulo, e).also { it.ultimaVez = g.cuando })
+        }
         if (pestanas.isEmpty()) pestanas.add(Pestana(false))
         val j = actualGuardada?.let { a -> vigentes.indexOf(a) }?.takeIf { it >= 0 } ?: (pestanas.size - 1)
         seleccionar(pestanas[j.coerceIn(0, pestanas.size - 1)])
+        actual?.let { if (!it.privada && it.espacio != Espacios.actual) Espacios.cambiar(it.espacio) }
     }
 
     fun soltar(act: Activity) {
@@ -184,8 +194,8 @@ object Navegador {
 
     fun guardar() {
         val ctx = actividad ?: return
-        val l = normales()
-        PestanasGuardadas.guardar(ctx, l.map { Sitio(it.url, it.titulo, it.ultimaVez) }, l.indexOf(actual).coerceAtLeast(0))
+        val l = todasNormales()
+        PestanasGuardadas.guardar(ctx, l.map { Sitio(it.url, it.titulo, it.ultimaVez) }, l.indexOf(actual).coerceAtLeast(0), l.map { it.espacio })
     }
 
     fun seleccionar(p: Pestana) {
