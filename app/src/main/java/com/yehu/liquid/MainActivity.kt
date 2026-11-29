@@ -77,6 +77,8 @@ class MainActivity : ComponentActivity(), Anfitrion {
         Navegador.iniciar(this, this)
         abrirIntent(intent)
 
+        /* ¿Hay versión nueva? ¿Se acaba de actualizar? */
+        Actualizador.revisarTodo(this)
         setContent {
             val p = Navegador.actual
             /* Las pestañas privadas se ven en oscuro, para que siempre sepas dónde estás */
@@ -123,6 +125,7 @@ class MainActivity : ComponentActivity(), Anfitrion {
                 p?.let { MenuNavegador(it) }
             }
             if (Navegador.editando && p != null) EditorDireccion(p)
+            AvisoFalla()
         }
 
         /* Video a pantalla completa: sin barras del sistema */

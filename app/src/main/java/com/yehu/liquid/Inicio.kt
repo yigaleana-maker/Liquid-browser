@@ -94,6 +94,8 @@ fun PaginaInicio(p: Pestana, modifier: Modifier = Modifier) {
                 )
             }
 
+            if (!p.privada) AvisosActualizacion()
+
             if (!p.privada || favoritos.isNotEmpty()) {
                 Titulo("Favoritos")
                 if (favoritos.isEmpty()) {
