@@ -1,0 +1,77 @@
+package com.yehu.liquid
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/* La guía de uso: todo lo que puede hacer el navegador, en tarjetas de vidrio */
+private val PAGINAS: List<Triple<ImageVector, String, String>> = listOf(
+    Triple(IC_BUSCAR, "La barra de abajo", "Toca la píldora para escribir una dirección o buscar. Deslízala a los lados para pasar de pestaña y hacia arriba para verlas todas. Al bajar en una página se hace gotita; súbele o tócala y vuelve."),
+    Triple(IC_RECARGAR, "Recargar", "Con la página hasta arriba, jala hacia abajo y suelta. También está el botón dentro de la barra."),
+    Triple(IC_DESCARGAS, "Descargas", "Al descargar algo ves el avance en la notificación (porcentaje, tamaño y velocidad) y lo puedes cancelar. Sigue aunque cierres el navegador. Al terminar, toca Abrir. En ⋯ → Descargas ves todo; si una falló, tócala para reintentar."),
+    Triple(IC_LECTURA, "Modo lectura", "En ⋯ → Modo lectura un artículo queda solo con su texto, limpio y cómodo. Tócalo otra vez para regresar."),
+    Triple(IC_TRADUCIR, "Traducir", "En ⋯ → Traducir al español, Firefox traduce la página dentro de tu teléfono. La primera vez descarga el idioma. Tócalo otra vez para ver la original."),
+    Triple(IC_QR, "Códigos QR", "En ⋯ → Escanear código QR apuntas la cámara y se abre lo que dice el código."),
+    Triple(IC_PESTANAS, "Video en ventanita", "Si sales del navegador con un video a pantalla completa, sigue en una ventanita encima de tus otras apps."),
+    Triple(IC_ESCUDO, "Sin anuncios ni rastreo", "uBlock Origin bloquea anuncios y Firefox bloquea rastreadores, criptomineros y huellas digitales. Se prende y apaga en ⋯."),
+    Triple(IC_PRIVADO, "Pestañas privadas", "Se ven en oscuro, no guardan historial y al cerrarlas Firefox borra sus cookies y datos."),
+    Triple(IC_LUNA, "Modo oscuro", "Elige el tema en ⋯ → Tema, y con \"Oscurecer todas las páginas\" hasta las páginas claras se ven oscuras."),
+    Triple(IC_ESTRELLA, "Se actualiza solo", "Cuando hay una versión nueva aparece en Inicio: toca Actualizar y se instala encima, sin perder tus pestañas ni favoritos.")
+)
+
+@Composable
+fun GuiaUso(onCerrar: () -> Unit) {
+    val esquema = MaterialTheme.colorScheme
+    androidx.activity.compose.BackHandler { onCerrar() }
+    Box(Modifier.fillMaxSize().background(esquema.background)) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .windowInsetsPadding(WindowInsets.navigationBars)
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Guía de uso", fontSize = 34.sp, fontWeight = FontWeight.Black, color = esquema.onBackground, modifier = Modifier.weight(1f))
+                CirculoVidrio(IC_CERRAR, "Cerrar", null, tamano = 44.dp) { onCerrar() }
+            }
+            PAGINAS.forEach { (icono, titulo, texto) ->
+                Row(
+                    Modifier.fillMaxWidth().vidrio(RoundedCornerShape(22.dp), null, sombra = 0.dp).padding(16.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Icon(icono, null, Modifier.size(26.dp), tint = esquema.primary)
+                    Column(Modifier.padding(start = 14.dp)) {
+                        Text(titulo, fontSize = 17.sp, fontWeight = FontWeight.Black, color = esquema.onBackground)
+                        Text(texto, fontSize = 14.5.sp, lineHeight = 20.sp, color = esquema.onBackground.copy(alpha = 0.72f), modifier = Modifier.padding(top = 4.dp))
+                    }
+                }
+            }
+        }
+    }
+}

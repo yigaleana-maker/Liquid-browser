@@ -95,6 +95,14 @@ fun MenuNavegador(p: Pestana) {
                     cerrar()
                     Navegador.buscandoEnPagina = true
                 }
+                FilaMenu(IC_LECTURA, if (p.url.startsWith("about:reader")) "Salir del modo lectura" else "Modo lectura") {
+                    cerrar()
+                    Navegador.alternarLectura(p)
+                }
+                FilaMenu(IC_TRADUCIR, if (p.traducida) "Ver la página original" else "Traducir al español") {
+                    cerrar()
+                    Navegador.alternarTraduccion(p)
+                }
                 FilaMenu(IC_ESCRITORIO, if (p.escritorio) "Versión para móvil" else "Versión de escritorio") {
                     cerrar()
                     Navegador.alternarEscritorio(p)
@@ -103,6 +111,10 @@ fun MenuNavegador(p: Pestana) {
                     cerrar()
                     Navegador.irAInicio(p)
                 }
+            }
+            FilaMenu(IC_QR, "Escanear código QR") {
+                cerrar()
+                Navegador.escanearQr()
             }
             FilaMenu(IC_MAS, "Pestaña nueva") {
                 cerrar()
@@ -140,6 +152,10 @@ fun MenuNavegador(p: Pestana) {
             FilaMenu(IC_DESCARGAS, "Descargas") {
                 cerrar()
                 Navegador.lista = Lista.DESCARGAS
+            }
+            FilaMenu(IC_GUIA, "Guía de uso") {
+                cerrar()
+                Navegador.verGuia = true
             }
         }
     }

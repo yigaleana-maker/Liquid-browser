@@ -96,14 +96,38 @@ fun PantallaNavegador(p: Pestana) {
             val debajo = android.os.Build.VERSION.SDK_INT >= 33 && !teclado && !completa
             val navAbajo = WindowInsets.navigationBars.getBottom(densidad)
             val tapa = with(densidad) { (if (Navegador.barraCompacta) ALTO_COMPACTA else ALTO_BARRA).toPx().toInt() } + navAbajo
+            /* Jalar hacia abajo para recargar (solo con la página hasta arriba) */
+            var jalon by remember { mutableStateOf(0f) }
+            val umbralRecarga = with(densidad) { 80.dp.toPx() }
+            val jalar = Modifier.pointerInput(p.id) {
+                awaitPointerEventScope {
+                    var inicioY = 0f
+                    var activo = false
+                    while (true) {
+                        val ev = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                        val c = ev.changes.firstOrNull() ?: continue
+                        if (ev.changes.size > 1) { activo = false; jalon = 0f; continue }
+                        if (c.pressed && !c.previousPressed) { inicioY = c.position.y; activo = p.scrollY <= 0 }
+                        else if (c.pressed && activo) {
+                            if (p.scrollY > 0) { activo = false; jalon = 0f }
+                            else jalon = ((c.position.y - inicioY) * 0.5f).coerceIn(0f, umbralRecarga * 1.4f)
+                        } else if (!c.pressed && c.previousPressed) {
+                            if (activo && jalon >= umbralRecarga) Navegador.recargar()
+                            activo = false; jalon = 0f
+                        }
+                    }
+                }
+            }
             Box(
                 if (completa) Modifier.fillMaxSize().background(Color.Black)
                 else if (debajo) Modifier
                     .fillMaxSize()
                     .windowInsetsPadding(WindowInsets.statusBars)
+                    .then(jalar)
                     .grabarFondoCristal()
                 else Modifier
                     .fillMaxSize()
+                    .then(jalar)
                     .windowInsetsPadding(WindowInsets.statusBars)
                     .padding(bottom = if (teclado) 0.dp else ALTO_BARRA)
                     .windowInsetsPadding(if (teclado) WindowInsets.ime else WindowInsets.navigationBars)
@@ -133,6 +157,20 @@ fun PantallaNavegador(p: Pestana) {
                     }
                 )
                 BarraProgreso(p.progreso, Modifier.align(Alignment.TopCenter))
+                /* La gotita de recargar que baja con tu dedo y gira; al pasar la raya, suelta y recarga */
+                val bajada by animateFloatAsState(jalon, androidx.compose.animation.core.spring(dampingRatio = 0.7f, stiffness = 600f), label = "jalon")
+                if (bajada > 2f) {
+                    val k = (bajada / umbralRecarga).coerceIn(0f, 1f)
+                    Box(
+                        Modifier.align(Alignment.TopCenter)
+                            .graphicsLayer { translationY = bajada - 40.dp.toPx(); alpha = k; scaleX = 0.6f + 0.4f * k; scaleY = 0.6f + 0.4f * k }
+                            .size(44.dp)
+                            .vidrio(CircleShape, null, radio = 22.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(IC_RECARGAR, "Recargar", Modifier.size(22.dp).graphicsLayer { rotationZ = k * 300f }, tint = if (k >= 1f) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                    }
+                }
             }
         }
 

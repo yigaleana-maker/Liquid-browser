@@ -126,6 +126,7 @@ class MainActivity : ComponentActivity(), Anfitrion {
             }
             if (Navegador.editando && p != null) EditorDireccion(p)
             AvisoFalla()
+            if (Navegador.verGuia) GuiaUso { Navegador.verGuia = false }
         }
 
         /* Video a pantalla completa: sin barras del sistema */
@@ -195,6 +196,18 @@ class MainActivity : ComponentActivity(), Anfitrion {
         } catch (e: ActivityNotFoundException) {
             esperandoArchivos = null
             resultado.complete(prompt.dismiss())
+        }
+    }
+
+    /* Video en ventanita: si sales del navegador con un video a pantalla completa, sigue en una ventanita */
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (Navegador.pantallaCompleta && Build.VERSION.SDK_INT >= 26) {
+            runCatching {
+                enterPictureInPictureMode(
+                    android.app.PictureInPictureParams.Builder().setAspectRatio(android.util.Rational(16, 9)).build()
+                )
+            }
         }
     }
 

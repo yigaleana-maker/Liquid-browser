@@ -36,6 +36,11 @@ class Pestana(val privada: Boolean, url: String = "", titulo: String = "") {
     var puedeAdelante by mutableStateOf(false)
     var segura by mutableStateOf(false)
     var escritorio by mutableStateOf(false)
+    /* El idioma de la página (lo detecta Firefox) y si ya está traducida */
+    var idioma by mutableStateOf<String?>(null)
+    var traducida by mutableStateOf(false)
+    /* Qué tan abajo va la página (para jalar y recargar solo cuando está hasta arriba) */
+    var scrollY = 0
 
     /* En la página de inicio (sin sesión) */
     val enInicio: Boolean get() = url.isEmpty()
@@ -104,6 +109,22 @@ object Navegador {
 
     /* Video a pantalla completa (YouTube y otros) */
     var pantallaCompleta by mutableStateOf(false)
+
+    /* La guía de uso */
+    var verGuia by mutableStateOf(false)
+
+    /* Escanear un código QR con la cámara (el lector de Google, sin pedir permiso de cámara) y abrir lo que diga */
+    fun escanearQr() {
+        val a = actividad ?: return
+        runCatching {
+            com.google.mlkit.vision.codescanner.GmsBarcodeScanning.getClient(a).startScan()
+                .addOnSuccessListener { b ->
+                    val t = b.rawValue ?: return@addOnSuccessListener
+                    nueva(actual?.privada == true, t)
+                }
+                .addOnFailureListener { aviso("No se pudo abrir el lector de QR") }
+        }.onFailure { aviso("No se pudo abrir el lector de QR") }
+    }
 
     /* Al bajar en la página la barra se encoge a una gotita; al subir (o arriba del todo) vuelve */
     var barraCompacta by mutableStateOf(false)
@@ -254,6 +275,39 @@ object Navegador {
         if (p.progreso in 1..99) s.stop() else s.reload()
     }
 
+    /* Modo lectura: solo el texto del artículo, limpio (el lector de Firefox); tocarlo otra vez regresa */
+    fun alternarLectura(p: Pestana) {
+        val s = p.sesion ?: return
+        if (p.url.startsWith("about:reader")) {
+            val original = android.net.Uri.parse(p.url).getQueryParameter("url")
+            if (original != null) s.loadUri(original) else s.goBack()
+        } else {
+            s.loadUri("about:reader?url=" + java.net.URLEncoder.encode(p.url, "UTF-8"))
+        }
+    }
+
+    /* Traducir la página al español con el traductor de Firefox (funciona dentro del teléfono; la primera
+       vez descarga el idioma). Tocarlo otra vez muestra la original */
+    fun alternarTraduccion(p: Pestana) {
+        val t = p.sesion?.sessionTranslation ?: run { aviso("Esta página no se puede traducir"); return }
+        if (p.traducida) {
+            runCatching { t.restoreOriginalPage() }
+            p.traducida = false
+            return
+        }
+        val desde = p.idioma ?: "en"
+        if (desde.startsWith("es")) { aviso("La página ya está en español"); return }
+        aviso("Traduciendo… la primera vez puede tardar un poco")
+        runCatching {
+            t.translate(desde, "es", null).accept({ principal.post { p.traducida = true } }, { principal.post { aviso("No se pudo traducir esta página") } })
+        }.onFailure { aviso("No se pudo traducir esta página") }
+    }
+
+    private fun aviso(texto: String) {
+        val a = actividad ?: return
+        principal.post { android.widget.Toast.makeText(a, texto, android.widget.Toast.LENGTH_SHORT).show() }
+    }
+
     fun alternarEscritorio(p: Pestana) {
         p.escritorio = !p.escritorio
         val s = p.sesion ?: return
@@ -326,14 +380,26 @@ object Navegador {
     private fun configurar(s: GeckoSession, p: Pestana, ctx: Context) {
         s.scrollDelegate = object : GeckoSession.ScrollDelegate {
             override fun onScrollChanged(session: GeckoSession, scrollX: Int, scrollY: Int) {
+                if (p.sesion == session) p.scrollY = scrollY
                 if (p == actual && p.sesion == session) alDesplazar(scrollY)
             }
+        }
+        /* El traductor de Firefox nos dice en qué idioma está la página */
+        runCatching {
+            s.setTranslationsSessionDelegate(object : org.mozilla.geckoview.TranslationsController.SessionTranslation.Delegate {
+                override fun onTranslationStateChange(session: GeckoSession, translationState: org.mozilla.geckoview.TranslationsController.SessionTranslation.TranslationState?) {
+                    if (p.sesion != session) return
+                    principal.post { p.idioma = translationState?.detectedLanguages?.docLangTag }
+                }
+            })
         }
         s.progressDelegate = object : GeckoSession.ProgressDelegate {
             override fun onPageStart(session: GeckoSession, url: String) {
                 if (p.sesion != session) return
                 p.progreso = 5
                 if (p == actual) barraCompacta = false
+                p.traducida = false
+                p.scrollY = 0
             }
 
             override fun onPageStop(session: GeckoSession, success: Boolean) {
