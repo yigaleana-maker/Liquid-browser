@@ -105,6 +105,17 @@ object Navegador {
     /* Video a pantalla completa (YouTube y otros) */
     var pantallaCompleta by mutableStateOf(false)
 
+    /* Al bajar en la página la barra se encoge a una gotita; al subir (o arriba del todo) vuelve */
+    var barraCompacta by mutableStateOf(false)
+    private var ultimoY = 0
+    fun alDesplazar(y: Int) {
+        val d = y - ultimoY
+        if (y < 24) barraCompacta = false
+        else if (d > 18) barraCompacta = true
+        else if (d < -24) barraCompacta = false
+        if (kotlin.math.abs(d) > 18 || y < 24) ultimoY = y
+    }
+
     /* El GeckoView que está en pantalla, para las vistas previas */
     var vistaActual: GeckoView? = null
 
@@ -142,6 +153,7 @@ object Navegador {
     }
 
     fun seleccionar(p: Pestana) {
+        barraCompacta = false
         val antes = actual
         if (antes != null && antes != p) {
             capturar(antes)
@@ -312,10 +324,16 @@ object Navegador {
     }
 
     private fun configurar(s: GeckoSession, p: Pestana, ctx: Context) {
+        s.scrollDelegate = object : GeckoSession.ScrollDelegate {
+            override fun onScrollChanged(session: GeckoSession, scrollX: Int, scrollY: Int) {
+                if (p == actual && p.sesion == session) alDesplazar(scrollY)
+            }
+        }
         s.progressDelegate = object : GeckoSession.ProgressDelegate {
             override fun onPageStart(session: GeckoSession, url: String) {
                 if (p.sesion != session) return
                 p.progreso = 5
+                if (p == actual) barraCompacta = false
             }
 
             override fun onPageStop(session: GeckoSession, success: Boolean) {

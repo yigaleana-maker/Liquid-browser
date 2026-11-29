@@ -74,7 +74,7 @@ fun PantallaLista(tipo: Lista) {
         val arriba = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
         val abajo = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         LazyColumn(
-            Modifier.fillMaxSize().hazeSource(haze),
+            Modifier.fillMaxSize().hazeSource(haze).grabarFondoCristal(),
             contentPadding = PaddingValues(top = arriba + 140.dp, bottom = abajo + 30.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {

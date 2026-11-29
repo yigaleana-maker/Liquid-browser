@@ -108,7 +108,7 @@ fun CuadriculaPestanas() {
     }
 
     Box(Modifier.fillMaxSize().background(esquema.background)) {
-        Box(Modifier.fillMaxSize().hazeSource(haze)) {
+        Box(Modifier.fillMaxSize().hazeSource(haze).grabarFondoCristal()) {
             FondoGotas(privada)
             if (todas.isEmpty()) {
                 Column(Modifier.align(Alignment.Center).padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {

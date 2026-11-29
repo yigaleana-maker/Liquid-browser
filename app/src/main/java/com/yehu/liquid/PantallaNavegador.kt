@@ -8,6 +8,7 @@ import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -84,12 +85,22 @@ fun PantallaNavegador(p: Pestana) {
                 Modifier
                     .fillMaxSize()
                     .hazeSource(haze)
+                    .grabarFondoCristal()
             )
         } else {
             /* En pantalla completa (videos) la página ocupa todo y la barra se esconde */
             val completa = Navegador.pantallaCompleta
+            /* La página pasa por debajo de la barra (Android 13+), así el cristal líquido la dobla de verdad;
+               Firefox sabe cuánto tapa la barra para que nada importante quede escondido */
+            val debajo = android.os.Build.VERSION.SDK_INT >= 33 && !teclado && !completa
+            val navAbajo = WindowInsets.navigationBars.getBottom(densidad)
+            val tapa = with(densidad) { (if (Navegador.barraCompacta) ALTO_COMPACTA else ALTO_BARRA).toPx().toInt() } + navAbajo
             Box(
                 if (completa) Modifier.fillMaxSize().background(Color.Black)
+                else if (debajo) Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.statusBars)
+                    .grabarFondoCristal()
                 else Modifier
                     .fillMaxSize()
                     .windowInsetsPadding(WindowInsets.statusBars)
@@ -97,7 +108,13 @@ fun PantallaNavegador(p: Pestana) {
                     .windowInsetsPadding(if (teclado) WindowInsets.ime else WindowInsets.navigationBars)
             ) {
                 AndroidView(
-                    factory = { ctx -> GeckoView(ctx).also { Navegador.vistaActual = it } },
+                    factory = { ctx ->
+                        GeckoView(ctx).also {
+                            /* Con TextureView la página se puede ver a través del vidrio */
+                            if (android.os.Build.VERSION.SDK_INT >= 33) runCatching { it.setViewBackend(GeckoView.BACKEND_TEXTURE_VIEW) }
+                            Navegador.vistaActual = it
+                        }
+                    },
                     modifier = Modifier.fillMaxSize(),
                     onRelease = { v ->
                         v.releaseSession()
@@ -107,6 +124,11 @@ fun PantallaNavegador(p: Pestana) {
                         Navegador.vistaActual = v
                         val s = p.sesion
                         if (s != null && v.session != s) v.setSession(s)
+                        /* Lo que tapa la barra de abajo (cambia cuando la barra se hace gotita) */
+                        runCatching {
+                            if (debajo) { v.setDynamicToolbarMaxHeight(tapa); v.setVerticalClipping(-tapa) }
+                            else { v.setDynamicToolbarMaxHeight(0); v.setVerticalClipping(0) }
+                        }
                     }
                 )
                 BarraProgreso(p.progreso, Modifier.align(Alignment.TopCenter))
@@ -121,13 +143,28 @@ fun PantallaNavegador(p: Pestana) {
                     .windowInsetsPadding(if (teclado) WindowInsets.ime else WindowInsets.navigationBars)
             ) {
                 if (Navegador.buscandoEnPagina) BarraBuscarEnPagina(if (p.enInicio) haze else null)
-                else BarraDireccion(p, if (p.enInicio) haze else null)
+                else {
+                    /* La barra se vuelve gotita al bajar en la página y se estira de nuevo al subir o al tocarla */
+                    val compacta = Navegador.barraCompacta && !p.enInicio
+                    androidx.compose.animation.AnimatedContent(
+                        compacta,
+                        transitionSpec = {
+                            (fadeIn(androidx.compose.animation.core.tween(220, delayMillis = 60)) + androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 380f), initialScale = 0.6f)) togetherWith
+                                (fadeOut(androidx.compose.animation.core.tween(120)) + androidx.compose.animation.scaleOut(androidx.compose.animation.core.tween(160), targetScale = 0.7f))
+                        },
+                        contentAlignment = Alignment.BottomCenter,
+                        label = "barra"
+                    ) { gota ->
+                        if (gota) BarraGota(p) else BarraDireccion(p, if (p.enInicio) haze else null)
+                    }
+                }
             }
         }
     }
 }
 
 val ALTO_BARRA = 72.dp
+val ALTO_COMPACTA = 44.dp
 
 @Composable
 private fun BarraProgreso(progreso: Int, modifier: Modifier) {
@@ -206,6 +243,7 @@ private fun BarraDireccion(p: Pestana, haze: HazeState?) {
                         alcance.launch { desliz.snapTo(desliz.value + d.x * 0.6f) }
                     }
                 }
+                .elastico(RoundedCornerShape(26.dp), intensidad = 0.6f)
                 .tocable { Navegador.editando = true }
                 .vidrio(RoundedCornerShape(26.dp), haze),
             contentAlignment = Alignment.Center
@@ -247,18 +285,8 @@ private fun BarraDireccion(p: Pestana, haze: HazeState?) {
                     )
                 }
             }
-            /* Progreso dentro de la píldora, abajo */
-            if (p.progreso in 1..99) {
-                Box(
-                    Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(horizontal = 20.dp)
-                        .fillMaxWidth(p.progreso / 100f)
-                        .height(2.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary)
-                )
-            }
+            /* La carga como una línea líquida que ondula dentro de la píldora */
+            LineaLiquida(p.progreso, Modifier.align(Alignment.BottomCenter).padding(horizontal = 18.dp, vertical = 3.dp))
         }
 
         /* Botón de pestañas con el número */
@@ -270,7 +298,7 @@ private fun BarraDireccion(p: Pestana, haze: HazeState?) {
                     Navegador.verPestanas = true
                 }
                 .size(48.dp)
-                .vidrio(CircleShape, haze),
+                .vidrio(CircleShape, haze, radio = 24.dp),
             contentAlignment = Alignment.Center
         ) {
             Box(
@@ -356,5 +384,61 @@ private fun BarraBuscarEnPagina(haze: HazeState?) {
         CirculoVidrio(IC_FLECHA_ARRIBA, "Anterior", haze, tamano = 44.dp) { Navegador.siguienteResultado(false) }
         CirculoVidrio(IC_FLECHA_ABAJO, "Siguiente", haze, tamano = 44.dp) { Navegador.siguienteResultado(true) }
         CirculoVidrio(IC_CERRAR, "Cerrar", haze, tamano = 44.dp) { Navegador.terminarBusqueda() }
+    }
+}
+
+
+/* La barra hecha gotita: solo el sitio, chiquita y centrada; al tocarla se estira de nuevo */
+@Composable
+private fun BarraGota(p: Pestana) {
+    Box(Modifier.fillMaxWidth().height(ALTO_COMPACTA + 8.dp).padding(bottom = 6.dp), contentAlignment = Alignment.BottomCenter) {
+        Box(
+            Modifier
+                .elastico(RoundedCornerShape(20.dp))
+                .tocable { Navegador.barraCompacta = false }
+                .height(ALTO_COMPACTA - 6.dp)
+                .width(200.dp)
+                .vidrio(RoundedCornerShape(20.dp), null, sombra = 8.dp, radio = 19.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (p.segura) {
+                    Icon(IC_CANDADO, "Conexión segura", Modifier.size(11.dp), tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f))
+                    Spacer(Modifier.width(5.dp))
+                }
+                Text(
+                    busquedaDe(p.url) ?: hostDe(p.url).ifEmpty { p.url },
+                    fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+            LineaLiquida(p.progreso, Modifier.align(Alignment.BottomCenter).padding(horizontal = 14.dp, vertical = 2.dp))
+        }
+    }
+}
+
+/* El avance de la carga: una línea que ondula como líquido y se llena de izquierda a derecha;
+   al terminar se desvanece */
+@Composable
+private fun LineaLiquida(progreso: Int, modifier: Modifier) {
+    val visible = progreso in 1..99
+    val f by animateFloatAsState(progreso / 100f, androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 120f), label = "carga")
+    val alfa by animateFloatAsState(if (visible) 1f else 0f, androidx.compose.animation.core.tween(if (visible) 150 else 500), label = "cargaAlfa")
+    if (alfa < 0.01f) return
+    val ola = androidx.compose.animation.core.rememberInfiniteTransition(label = "ola")
+    val fase by ola.animateFloat(0f, (2 * Math.PI).toFloat(), androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(900, easing = androidx.compose.animation.core.LinearEasing)), label = "fase")
+    val color = MaterialTheme.colorScheme.primary
+    androidx.compose.foundation.Canvas(modifier.fillMaxWidth().height(4.dp).graphicsLayer { alpha = alfa }) {
+        val fin = size.width * f
+        if (fin <= 1f) return@Canvas
+        val camino = androidx.compose.ui.graphics.Path()
+        var x = 0f
+        while (x <= fin) {
+            val y = size.height / 2f + kotlin.math.sin(x / 7.dp.toPx() + fase) * size.height * 0.32f
+            if (x == 0f) camino.moveTo(x, y) else camino.lineTo(x, y)
+            x += 2f
+        }
+        drawPath(camino, color, style = androidx.compose.ui.graphics.drawscope.Stroke(2.2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
+        drawCircle(color, 2.2.dp.toPx(), androidx.compose.ui.geometry.Offset(fin, size.height / 2f + kotlin.math.sin(fin / 7.dp.toPx() + fase) * size.height * 0.32f))
     }
 }

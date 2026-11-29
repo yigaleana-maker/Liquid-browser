@@ -42,7 +42,9 @@ import dev.chrisbanes.haze.hazeEffect
 /* Vidrio líquido: lo de atrás se ve desenfocado (Android 12+), con un tinte suave y un borde de luz.
    Sin HazeState (encima de una página web) es un vidrio esmerilado casi opaco. */
 @Composable
-fun Modifier.vidrio(forma: Shape, haze: HazeState?, tinte: Color? = null, sombra: Dp = 10.dp): Modifier {
+fun Modifier.vidrio(forma: Shape, haze: HazeState?, tinte: Color? = null, sombra: Dp = 10.dp, radio: Dp = 26.dp): Modifier {
+    /* El toque abomba el vidrio donde pones el dedo */
+    val toque = rememberToqueCristal()
     val oscuro = LocalOscuro.current
     val base = tinte ?: if (oscuro) Color(0xFF2A2B31) else Color.White
     val borde = Brush.verticalGradient(
@@ -60,8 +62,16 @@ fun Modifier.vidrio(forma: Shape, haze: HazeState?, tinte: Color? = null, sombra
             spotColor = Color.Black.copy(alpha = if (oscuro) 0.5f else 0.16f)
         )
     }
-    m = m.clip(forma)
-    m = if (haze != null && Build.VERSION.SDK_INT >= 31) {
+    m = m.toqueCristal(toque, 0.03f).clip(forma)
+    /* Cristal líquido de verdad (Android 13+): dobla lo de atrás en las orillas, separa un poco los colores
+       como prisma y brilla en el borde siguiendo la inclinación del teléfono */
+    val lente = Build.VERSION.SDK_INT >= 33 && FondoCristal.actual != null
+    m = if (lente) {
+        m.fondoCristal(
+            radio, fondo, base.copy(alpha = if (tinte != null) 0.55f else if (oscuro) 0.30f else 0.26f),
+            base.copy(alpha = 0.94f), banda = 14.dp, toque = toque, difuminado = 6.dp
+        )
+    } else if (haze != null && Build.VERSION.SDK_INT >= 31) {
         m.hazeEffect(
             haze,
             HazeStyle(
@@ -107,9 +117,10 @@ fun CirculoVidrio(
 ) {
     Box(
         modifier
+            .elastico(CircleShape)
             .tocable { if (activo) onClick() }
             .size(tamano)
-            .vidrio(CircleShape, haze, tinte),
+            .vidrio(CircleShape, haze, tinte, radio = tamano / 2),
         contentAlignment = Alignment.Center
     ) {
         Icon(
