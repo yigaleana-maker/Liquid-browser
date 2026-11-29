@@ -95,6 +95,18 @@ fun MenuNavegador(p: Pestana) {
                     cerrar()
                     Navegador.buscandoEnPagina = true
                 }
+                if (!p.privada) {
+                    val fijada = remember(Fijadas.version, p.url) { Fijadas.esta(ctx, p.url) }
+                    FilaMenu(IC_ESTRELLA_BORDE, if (fijada) "Quitar de fijadas" else "Fijar en este espacio") {
+                        cerrar()
+                        val ahora = Fijadas.alternar(ctx, p.url, p.titulo)
+                        Toast.makeText(ctx, if (ahora) "Fijada arriba de tus pestañas" else "Ya no está fijada", Toast.LENGTH_SHORT).show()
+                    }
+                }
+                FilaMenu(IC_TEMA, "Personalizar este sitio") {
+                    cerrar()
+                    Navegador.personalizando = true
+                }
                 FilaMenu(IC_LECTURA, "✦ Resumir esta página") {
                     cerrar()
                     PedidoIA.resumen = p.url

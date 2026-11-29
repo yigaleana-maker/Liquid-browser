@@ -42,6 +42,11 @@ private val PAGINAS: List<Triple<ImageVector, String, String>> = listOf(
     Triple(IC_CANDADO, "Contraseñas", "Al entrar a un sitio con tu usuario y contraseña, Liquid te pregunta si la guardas (cifrada, solo en tu teléfono). La próxima vez se rellena sola. En ⋯ → Ajustes las ves con tu huella."),
     Triple(IC_HISTORIAL, "¿Cerraste una pestaña sin querer?", "Toca Deshacer en el aviso que sale abajo, o búscala en ⋯ → Pestañas cerradas hace poco."),
     Triple(IC_AJUSTES, "Ajustes", "En ⋯ → Ajustes eliges tu buscador, ves y quitas los permisos que diste a cada sitio, borras tus datos (o que se borren al salir) y cambias el tamaño de la letra."),
+    Triple(IC_PESTANAS, "Espacios", "En la vista de pestañas, arriba, tus espacios (Personal, Escuela, Trabajo…), cada uno con su color. Desliza la cuadrícula a los lados para cambiar; mantén presionado uno para editarlo; + para crear otro."),
+    Triple(IC_ESTRELLA_BORDE, "Fijadas", "En ⋯ → Fijar en este espacio, el sitio queda como ícono arriba de tus pestañas y nunca se archiva."),
+    Triple(IC_LECTURA, "✦ Resumir y Navegar por mí", "Pellizca una página (junta dos dedos) o ⋯ → Resumir para ver lo importante. Al buscar, toca \"Navegar por mí\": Liquid lee varios sitios y te arma la respuesta con sus fuentes."),
+    Triple(IC_FLECHA_DIAGONAL, "Vistazo y ventanita", "Mantén presionado un enlace → Vistazo para verlo flotando sin salir. Los enlaces de otras apps se abren en esa ventanita; si te interesa, Abrir en Liquid."),
+    Triple(IC_TEMA, "Personalizar un sitio", "En ⋯ → Personalizar este sitio cambias su letra, el tamaño del texto, el tono de color y quitas barras pegajosas. Se queda así cada vez que vuelvas."),
     Triple(IC_ESTRELLA, "Se actualiza solo", "Cuando hay una versión nueva aparece en Inicio: toca Actualizar y se instala encima, sin perder tus pestañas ni favoritos.")
 )
 

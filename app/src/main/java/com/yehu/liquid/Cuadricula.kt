@@ -91,6 +91,7 @@ fun CuadriculaPestanas() {
     val ctxA = androidx.compose.ui.platform.LocalContext.current
     val va = Archivadas.version
     val archivadas = remember(va) { Archivadas.todas(ctxA) }
+    val fijadas = remember(Fijadas.version, Espacios.actual) { Fijadas.de(ctxA) }
     var verArchivadas by remember { mutableStateOf(false) }
     if (verArchivadas) {
         androidx.compose.material3.AlertDialog(
@@ -177,6 +178,26 @@ fun CuadriculaPestanas() {
                 verticalArrangement = Arrangement.spacedBy(18.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
+                /* Fijadas del espacio: tus sitios de siempre, como íconos de cristal */
+                if (!privada && fijadas.isNotEmpty() && filtro.isBlank()) {
+                    item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+                        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            items(fijadas.size) { i ->
+                                val f = fijadas[i]
+                                Column(
+                                    Modifier.width(64.dp).combinedClickable(onClick = { Fijadas.abrir(f) }, onLongClick = { Fijadas.alternar(ctxA, f.url, f.titulo) }),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Box(Modifier.size(56.dp).vidrio(RoundedCornerShape(18.dp), haze, sombra = 4.dp), contentAlignment = Alignment.Center) {
+                                        IconoSitio(Iconos.de(ctxA, f.url), f.url, f.titulo, 30.dp)
+                                    }
+                                    Text(f.titulo.ifBlank { hostDe(f.url) }, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                                        color = esquema.onBackground.copy(alpha = 0.8f), modifier = Modifier.padding(top = 4.dp))
+                                }
+                            }
+                        }
+                    }
+                }
                 items(lista, key = { it.id }) { p ->
                     TarjetaPestana(
                         p,

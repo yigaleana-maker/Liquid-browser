@@ -98,6 +98,7 @@ object Motor {
             Preferencias.aplicar(it)
             Claves.iniciar(ctx)
             runCatching { it.autocompleteStorageDelegate = Claves }
+            Personalizar.iniciar(ctx, it)
             Extensiones.iniciar(it)
         }
     }
@@ -123,6 +124,7 @@ object Navegador {
     var verGuia by mutableStateOf(false)
     var verAjustes by mutableStateOf(false)
     var verCerradas by mutableStateOf(false)
+    var personalizando by mutableStateOf(false)
 
     /* Escanear un código QR con la cámara (el lector de Google, sin pedir permiso de cámara) y abrir lo que diga */
     fun escanearQr() {
@@ -172,7 +174,7 @@ object Navegador {
         /* Las que no abriste en un día se archivan solas (la que tenías abierta se queda) */
         val ahora = System.currentTimeMillis()
         val actualGuardada = guardadas.getOrNull(i)
-        val (viejas, vigentes) = guardadas.partition { it != actualGuardada && it.url.isNotEmpty() && ahora - it.cuando > Archivadas.UN_DIA }
+        val (viejas, vigentes) = guardadas.partition { it != actualGuardada && it.url.isNotEmpty() && ahora - it.cuando > Archivadas.UN_DIA && !Fijadas.algunaVez(act, it.url) }
         Archivadas.agregar(act, viejas)
         vigentes.forEach { g ->
             val e = espaciosGuardados.getOrNull(guardadas.indexOf(g))?.takeIf { id -> Espacios.lista.any { it.id == id } } ?: Espacios.actual
@@ -558,6 +560,7 @@ object Navegador {
 
         s.promptDelegate = Avisos(this::actividadActual, { anfitrion })
         s.permissionDelegate = Permisos(this::actividadActual)
+        Personalizar.conectar(s)
     }
 
     private fun actividadActual(): Activity? = actividad

@@ -1,0 +1,10 @@
+{
+  "manifest_version": 2,
+  "name": "Liquid: personalizar sitios",
+  "version": "1.0",
+  "browser_specific_settings": { "gecko": { "id": "boost@liquid" } },
+  "permissions": ["nativeMessaging", "nativeMessagingFromContent", "geckoViewAddons"],
+  "content_scripts": [
+    { "matches": ["<all_urls>"], "js": ["boost.js"], "run_at": "document_start" }
+  ]
+}

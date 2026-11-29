@@ -137,6 +137,7 @@ class MainActivity : ComponentActivity(), Anfitrion {
             if (Navegador.verGuia) GuiaUso { Navegador.verGuia = false }
             if (Navegador.verAjustes) PantallaAjustes { Navegador.verAjustes = false }
             if (Navegador.verCerradas) DialogoCerradas { Navegador.verCerradas = false }
+            if (Navegador.personalizando && p != null && !p.enInicio) DialogoPersonalizar(p) { Navegador.personalizando = false }
             /* La IA: resumen de la página y "navegar por mí" */
             PedidoIA.resumen?.let { u -> HojaResumen(u) { PedidoIA.resumen = null } }
             PedidoIA.navegar?.let { q -> PantallaNavegarPorMi(q) { PedidoIA.navegar = null } }
