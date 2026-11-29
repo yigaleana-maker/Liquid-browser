@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -110,10 +111,18 @@ fun PantallaLista(tipo: Lista) {
                     }
                 }
                 Lista.DESCARGAS -> {
+                    /* Las que van bajando, arriba, con su avance en vivo */
+                    val bajando = Bajador.activas.values.sortedByDescending { it.id }
+                    items(bajando, key = { "b" + it.id }) { b -> FilaBajando(b) }
                     val l = Descargas.todas(ctx).filter { filtro.isBlank() || it.nombre.contains(filtro, true) }
-                    if (l.isEmpty()) item { Vacio("Lo que descargues aparecerá aquí. Los archivos se guardan en la carpeta Descargas.") }
+                    if (l.isEmpty() && bajando.isEmpty()) item { Vacio("Lo que descargues aparecerá aquí. Los archivos se guardan en la carpeta Descargas.") }
                     items(l, key = { "x" + it.id }) { d ->
-                        FilaDescarga(d, onBorrar = { Descargas.quitar(ctx, d) }) { abrirDescarga(ctx, d) }
+                        FilaDescarga(d, onBorrar = { Descargas.quitar(ctx, d) }) {
+                            if (d.fallo) {
+                                /* Reintentar: se vuelve a pedir el archivo */
+                                if (d.url.isNotEmpty()) { Descargas.quitar(ctx, d); Navegador.lista = null; Navegador.nueva(false, d.url) }
+                            } else abrirDescarga(ctx, d)
+                        }
                     }
                 }
             }
@@ -233,12 +242,12 @@ private fun FilaDescarga(d: Descarga, onBorrar: () -> Unit, onClick: () -> Unit)
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.size(42.dp).vidrio(RoundedCornerShape(14.dp), null, sombra = 0.dp), contentAlignment = Alignment.Center) {
-            Icon(IC_ARCHIVO, null, Modifier.size(22.dp), tint = esquema.primary)
+            Icon(if (d.fallo) IC_RECARGAR else IC_ARCHIVO, null, Modifier.size(22.dp), tint = if (d.fallo) esquema.error else esquema.primary)
         }
         Column(Modifier.weight(1f).padding(start = 14.dp)) {
             Text(d.nombre, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = esquema.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                nombreDia(d.cuando) + " · " + hostDe(d.url),
+                if (d.fallo) "No se pudo descargar · toca para reintentar" else nombreDia(d.cuando) + " · " + hostDe(d.url),
                 fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold,
                 color = esquema.onBackground.copy(alpha = 0.55f), maxLines = 1, overflow = TextOverflow.Ellipsis
             )
@@ -274,3 +283,31 @@ private fun nombreDia(t: Long): String {
 }
 
 private fun hora(t: Long): String = SimpleDateFormat("HH:mm", Locale("es")).format(Date(t))
+
+/* Una descarga que va bajando: nombre, barra de avance, tamaño y velocidad, y cancelar */
+@Composable
+private fun FilaBajando(b: Bajando) {
+    val esquema = MaterialTheme.colorScheme
+    val f = if (b.total > 0) (b.hechos.toFloat() / b.total).coerceIn(0f, 1f) else -1f
+    Row(
+        Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(42.dp).vidrio(RoundedCornerShape(14.dp), null, sombra = 0.dp), contentAlignment = Alignment.Center) {
+            Icon(IC_ARCHIVO, null, Modifier.size(22.dp), tint = esquema.primary)
+        }
+        Column(Modifier.weight(1f).padding(start = 14.dp)) {
+            Text(b.nombre, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = esquema.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (f >= 0f) androidx.compose.material3.LinearProgressIndicator(progress = { f }, modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp).height(5.dp).clip(RoundedCornerShape(3.dp)))
+            else androidx.compose.material3.LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp).height(5.dp).clip(RoundedCornerShape(3.dp)))
+            Text(
+                (if (b.total > 0) "${(f * 100).toInt()}% · ${Bajador.legible(b.hechos)} de ${Bajador.legible(b.total)}" else Bajador.legible(b.hechos)) +
+                    " · ${Bajador.legible(b.velocidad)}/s",
+                fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = esquema.onBackground.copy(alpha = 0.55f), maxLines = 1
+            )
+        }
+        Box(Modifier.size(44.dp).combinedClickableSinEfecto { Bajador.cancelar(b.id) }, contentAlignment = Alignment.Center) {
+            Icon(IC_CERRAR, "Cancelar", Modifier.size(18.dp), tint = esquema.onBackground.copy(alpha = 0.6f))
+        }
+    }
+}

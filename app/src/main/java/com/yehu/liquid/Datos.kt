@@ -136,7 +136,7 @@ object Historial {
 }
 
 /* Descargas hechas desde el navegador (los archivos quedan en la carpeta Descargas) */
-data class Descarga(val id: Long, val nombre: String, val url: String, val cuando: Long, val archivo: String = "", val tipo: String = "")
+data class Descarga(val id: Long, val nombre: String, val url: String, val cuando: Long, val archivo: String = "", val tipo: String = "", val fallo: Boolean = false)
 
 object Descargas {
     var version by mutableIntStateOf(0)
@@ -146,7 +146,7 @@ object Descargas {
         val arr = JSONArray(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("descargas", "[]") ?: "[]")
         (0 until arr.length()).map { i ->
             val o = arr.getJSONObject(i)
-            Descarga(o.optLong("id"), o.optString("nombre"), o.optString("url"), o.optLong("cuando"), o.optString("archivo"), o.optString("tipo"))
+            Descarga(o.optLong("id"), o.optString("nombre"), o.optString("url"), o.optLong("cuando"), o.optString("archivo"), o.optString("tipo"), o.optBoolean("fallo"))
         }
     } catch (e: Exception) {
         emptyList()
@@ -157,14 +157,14 @@ object Descargas {
         l.forEach {
             arr.put(
                 JSONObject().put("id", it.id).put("nombre", it.nombre).put("url", it.url).put("cuando", it.cuando)
-                    .put("archivo", it.archivo).put("tipo", it.tipo)
+                    .put("archivo", it.archivo).put("tipo", it.tipo).put("fallo", it.fallo)
             )
         }
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("descargas", arr.toString()).apply()
         version++
     }
 
-    fun agregar(ctx: Context, d: Descarga) = guardar(ctx, (listOf(d) + todas(ctx)).take(300))
+    fun agregar(ctx: Context, d: Descarga) = guardar(ctx, (listOf(d) + todas(ctx).filterNot { it.id == d.id || (d.url.isNotEmpty() && it.fallo && it.url == d.url) }).take(300))
     fun quitar(ctx: Context, d: Descarga) = guardar(ctx, todas(ctx).filterNot { it.id == d.id })
     fun borrarLista(ctx: Context) = guardar(ctx, emptyList())
 }

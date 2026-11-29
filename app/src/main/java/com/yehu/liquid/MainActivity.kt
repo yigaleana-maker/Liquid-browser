@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.os.Environment
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
@@ -207,37 +208,13 @@ class MainActivity : ComponentActivity(), Anfitrion {
         val tipo = tipoServidor?.takeIf { it != "application/octet-stream" }
             ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(nombre.substringAfterLast('.', "").lowercase())
             ?: "application/octet-stream"
-        Toast.makeText(this, "Descargando $nombre", Toast.LENGTH_SHORT).show()
-        val ctx = applicationContext
-        hilos.execute {
-            val resultado = runCatching {
-                val valores = ContentValues().apply {
-                    put(MediaStore.Downloads.DISPLAY_NAME, nombre)
-                    put(MediaStore.Downloads.MIME_TYPE, tipo)
-                    put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
-                    put(MediaStore.Downloads.IS_PENDING, 1)
-                }
-                val r = ctx.contentResolver
-                val uri = r.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, valores) ?: error("sin destino")
-                try {
-                    r.openOutputStream(uri)?.use { salida -> cuerpo.use { it.copyTo(salida, 64 * 1024) } } ?: error("sin salida")
-                    r.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
-                } catch (e: Exception) {
-                    r.delete(uri, null, null)
-                    throw e
-                }
-                uri
-            }
-            principal.post {
-                resultado.onSuccess { uri ->
-                    val ahora = System.currentTimeMillis()
-                    Descargas.agregar(ctx, Descarga(ahora, nombre, if (privada) "" else respuesta.uri, ahora, uri.toString(), tipo))
-                    Toast.makeText(ctx, "Listo: $nombre está en Descargas", Toast.LENGTH_SHORT).show()
-                }.onFailure {
-                    Toast.makeText(ctx, "No se pudo descargar $nombre", Toast.LENGTH_SHORT).show()
-                }
-            }
+        /* Para ver el avance en la notificación (Android 13+ pide permiso una vez) */
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 41)
         }
+        val total = encabezados["content-length"]?.toLongOrNull() ?: -1L
+        Toast.makeText(this, "Descargando $nombre", Toast.LENGTH_SHORT).show()
+        Bajador.empezar(this, cuerpo, nombre, tipo, respuesta.uri, total, privada)
     }
 
     /* Mantener presionado un enlace o una imagen */
