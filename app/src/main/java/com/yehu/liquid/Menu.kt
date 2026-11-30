@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 
 /* El menú ⋯: cuatro botones grandes arriba y la lista de opciones abajo */
 @Composable
@@ -42,6 +43,7 @@ fun MenuNavegador(p: Pestana) {
     val esquema = MaterialTheme.colorScheme
     val v = Favoritos.version
     val esFavorito = remember(v, p.url) { !p.enInicio && Favoritos.es(ctx, p.url) }
+    val alcance = androidx.compose.runtime.rememberCoroutineScope()
     fun cerrar() {
         Navegador.menuAbierto = false
     }
@@ -115,6 +117,18 @@ fun MenuNavegador(p: Pestana) {
                     cerrar()
                     Navegador.alternarLectura(p)
                 }
+                if (!p.privada) FilaMenu(IC_DESCARGAS, "Leer después, sin internet") {
+                    cerrar()
+                    Toast.makeText(ctx, "Guardando para leer después…", Toast.LENGTH_SHORT).show()
+                    alcance.launch {
+                        val ok = LeerDespues.guardar(ctx, p.url, p.titulo)
+                        Toast.makeText(ctx, if (ok) "Guardada · la lees en ⋯ → Para leer después" else "Esta página no se pudo guardar", Toast.LENGTH_SHORT).show()
+                    }
+                }
+                FilaMenu(IC_COMPARTIR, "Captura de la página") {
+                    cerrar()
+                    (ctx as? android.app.Activity)?.let { Captura.tomar(it) }
+                }
                 FilaMenu(IC_TRADUCIR, if (p.traducida) "Ver la página original" else "Traducir al español") {
                     cerrar()
                     Navegador.alternarTraduccion(p)
@@ -167,6 +181,10 @@ fun MenuNavegador(p: Pestana) {
             FilaMenu(IC_HISTORIAL, "Historial") {
                 cerrar()
                 Navegador.lista = Lista.HISTORIAL
+            }
+            FilaMenu(IC_LECTURA, "Para leer después") {
+                cerrar()
+                LeerDespues.verLista = true
             }
             FilaMenu(IC_DESCARGAS, "Descargas") {
                 cerrar()

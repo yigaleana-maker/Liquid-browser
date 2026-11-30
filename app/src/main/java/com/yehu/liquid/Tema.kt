@@ -12,6 +12,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -49,11 +50,23 @@ fun TemaLiquid(oscuroForzado: Boolean? = null, content: @Composable () -> Unit) 
     val ctx = LocalContext.current
     val oscuro = oscuroForzado ?: isSystemInDarkTheme()
     /* Material You: los colores salen de tu fondo de pantalla (Android 12+) */
-    val esquema: ColorScheme = when {
+    val esquema0: ColorScheme = when {
         Build.VERSION.SDK_INT >= 31 -> if (oscuro) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
         oscuro -> OscuroBase
         else -> ClaroBase
     }
+    /* Colores de tu foto de fondo, si la elegiste */
+    val cf = FondoFoto.colores
+    val esquema = if (cf != null && FondoFoto.usarColores) {
+        val primario = if (oscuro) cf.claro else cf.oscuro
+        esquema0.copy(
+            primary = primario,
+            onPrimary = if (primario.luminance() > 0.5f) Color.Black else Color.White,
+            primaryContainer = cf.vivo.copy(alpha = 1f).let { androidx.compose.ui.graphics.lerp(it, if (oscuro) Color.Black else Color.White, 0.6f) },
+            secondary = cf.suave,
+            tertiary = cf.vivo
+        )
+    } else esquema0
     val b = Typography()
     val tipo = Typography(
         displayLarge = b.displayLarge.copy(fontFamily = Nunito),

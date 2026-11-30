@@ -30,6 +30,8 @@ fun aDireccion(texto: String): String {
     if (t.isEmpty()) return ""
     val conEsquema = Regex("^[a-zA-Z][a-zA-Z0-9+.-]*://.*")
     if (conEsquema.matches(t) || t.startsWith("about:") || t.startsWith("data:")) return t
+    /* Atajos: "w gatos" busca en Wikipedia */
+    Atajos.direccion(t)?.let { return it }
     val pareceDominio = !t.contains(' ') && (
         Regex("^[^/\\s]+\\.[a-zA-Z]{2,}(:\\d+)?(/.*)?$").matches(t) ||
             Regex("^(localhost|\\d{1,3}(\\.\\d{1,3}){3})(:\\d+)?(/.*)?$").matches(t)

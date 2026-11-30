@@ -142,7 +142,12 @@ fun EditorDireccion(p: Pestana) {
                 reverseLayout = true,
                 verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.Bottom)
             ) {
-                if (texto.isNotEmpty() && texto != inicial && !p.privada && !Regex("^\\S+\\.\\S+$").matches(texto)) {
+                Atajos.de(texto)?.let { (a, q) ->
+                    item {
+                        FilaSugerencia(IC_BUSCAR, "Buscar “$q” en ${a.nombre}", "Atajo: ${a.clave}", null) { ir(texto) }
+                    }
+                }
+                if (Atajos.de(texto) == null && texto.isNotEmpty() && texto != inicial && !p.privada && !Regex("^\\S+\\.\\S+$").matches(texto)) {
                     item {
                         Row(
                             Modifier.padding(horizontal = 12.dp, vertical = 2.dp).fillMaxWidth()
@@ -220,7 +225,7 @@ fun EditorDireccion(p: Pestana) {
                             keyboardActions = KeyboardActions(onGo = {
                                 val t = campo.text.trim()
                                 val esDireccion = aDireccion(t).let { !it.contains("?q=") && !it.contains("query=") }
-                                if (Preferencias.instantaneos && !esDireccion && !p.privada) directo(t) else ir(t)
+                                if (Preferencias.instantaneos && !esDireccion && !p.privada && Atajos.de(t) == null) directo(t) else ir(t)
                             }),
                             modifier = Modifier.fillMaxWidth().focusRequester(foco)
                         )

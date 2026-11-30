@@ -82,6 +82,8 @@ class MainActivity : ComponentActivity(), Anfitrion {
         Preferencias.cargar(this)
         Vibra.iniciar(this)
         FondoFoto.iniciar(this)
+        Atajos.iniciar(this)
+        BloqueoPrivadas.iniciar(this)
         setContent {
             val p = Navegador.actual
             /* Las pestañas privadas se ven en oscuro, para que siempre sepas dónde estás */
@@ -142,6 +144,8 @@ class MainActivity : ComponentActivity(), Anfitrion {
             if (Navegador.personalizando && p != null && !p.enInicio) DialogoPersonalizar(p) { Navegador.personalizando = false }
             /* La IA: resumen de la página y "navegar por mí" */
             PedidoIA.resumen?.let { u -> HojaResumen(u) { PedidoIA.resumen = null } }
+            if (LeerDespues.verLista) PantallaLeerDespues { LeerDespues.verLista = false }
+            LeerDespues.leyendo?.let { g -> LectorGuardado(g) { LeerDespues.leyendo = null } }
             /* La ventanita (vistazo o enlace de otra app) */
             Ventana.url?.let { u ->
                 val externa = Ventana.externa
@@ -152,6 +156,8 @@ class MainActivity : ComponentActivity(), Anfitrion {
                 }
             }
             AvisoPestanaCerrada(Modifier.align(androidx.compose.ui.Alignment.BottomCenter))
+            /* Pestañas privadas con huella: tapa todo hasta que te reconozca */
+            if (BloqueoPrivadas.tapando) CandadoPrivadas()
         }
 
         /* Video a pantalla completa: sin barras del sistema */
@@ -327,6 +333,11 @@ class MainActivity : ComponentActivity(), Anfitrion {
     override fun onPause() {
         super.onPause()
         Navegador.guardar()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        BloqueoPrivadas.alSalir()
     }
 
     override fun onDestroy() {

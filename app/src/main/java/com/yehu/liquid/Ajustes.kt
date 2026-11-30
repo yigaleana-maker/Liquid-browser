@@ -63,6 +63,8 @@ fun PantallaAjustes(onCerrar: () -> Unit) {
     var verClaves by remember { mutableStateOf(false) }
     var verPermisos by remember { mutableStateOf(false) }
     var confirmarBorrar by remember { mutableStateOf(false) }
+    var nuevoAtajo by remember { mutableStateOf(false) }
+    if (nuevoAtajo) DialogoAtajo { nuevoAtajo = false }
 
     if (verClaves) { ListaClaves { verClaves = false }; return }
     if (verPermisos) { ListaPermisos { verPermisos = false }; return }
@@ -100,6 +102,8 @@ fun PantallaAjustes(onCerrar: () -> Unit) {
                 FilaAjuste("Borrar datos de navegación", "Historial, cookies y caché") { confirmarBorrar = true }
                 FilaAjuste("Borrar al salir", "Al salir del navegador se borran historial, cookies y caché",
                     derecha = { Switch(Preferencias.borrarAlSalir, { Preferencias.ponerBorrarAlSalir(ctx, it) }) }) { Preferencias.ponerBorrarAlSalir(ctx, !Preferencias.borrarAlSalir) }
+                FilaAjuste("Pestañas privadas con huella", "Al volver a Liquid, las privadas piden tu huella",
+                    derecha = { Switch(BloqueoPrivadas.activo, { BloqueoPrivadas.poner(ctx, it) }) }) { BloqueoPrivadas.poner(ctx, !BloqueoPrivadas.activo) }
             }
 
             Seccion("Fondo")
@@ -110,7 +114,26 @@ fun PantallaAjustes(onCerrar: () -> Unit) {
                 FilaAjuste("Tu foto de fondo", if (FondoFoto.foto != null) "Se ve en Inicio, en tus pestañas y al buscar" else "Elige una foto de tu galería en lugar del degradado") {
                     elegirFoto.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
                 }
-                if (FondoFoto.foto != null) FilaAjuste("Quitar foto", "Volver al degradado de colores de tu espacio") { FondoFoto.quitar(ctx) }
+                if (FondoFoto.foto != null) {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                        Text("Difuminado", fontSize = 15.5.sp, fontWeight = FontWeight.Bold, color = esquema.onSurface)
+                        androidx.compose.material3.Slider(FondoFoto.difuminado, { FondoFoto.ponerDifuminado(ctx, it) }, valueRange = 0f..24f)
+                        Text("Más oscura · más clara", fontSize = 15.5.sp, fontWeight = FontWeight.Bold, color = esquema.onSurface)
+                        androidx.compose.material3.Slider(FondoFoto.luz, { FondoFoto.ponerLuz(ctx, it) }, valueRange = -1f..1f)
+                    }
+                    FilaAjuste("Colores de tu foto", "Los botones, la línea de carga y el cristal toman los colores de la foto",
+                        derecha = { Switch(FondoFoto.usarColores, { FondoFoto.ponerUsarColores(ctx, it) }) }) { FondoFoto.ponerUsarColores(ctx, !FondoFoto.usarColores) }
+                    FilaAjuste("Quitar foto", "Volver al degradado de colores de tu espacio") { FondoFoto.quitar(ctx) }
+                }
+            }
+
+            Seccion("Atajos de búsqueda")
+            Grupo {
+                Atajos.lista.forEach { a ->
+                    FilaAjuste("${a.clave}  ·  ${a.nombre}", "Escribe \"${a.clave} algo\" para buscar en ${a.nombre}",
+                        derecha = { Icon(IC_BORRAR, "Quitar", Modifier.size(20.dp), tint = esquema.onSurface.copy(alpha = 0.45f)) }) { Atajos.quitar(ctx, a) }
+                }
+                FilaAjuste("Agregar atajo", "Tu sitio favorito con las letras que quieras") { nuevoAtajo = true }
             }
 
             Seccion("Modo oscuro de las páginas")

@@ -70,6 +70,7 @@ dependencies {
     implementation 'dev.chrisbanes.haze:haze-android:1.2.2'
     /* Perfil de arranque instalado aunque no venga de la Play Store */
     implementation 'androidx.profileinstaller:profileinstaller:1.4.1'
+    implementation 'androidx.palette:palette-ktx:1.0.0'
     /* Lector de códigos QR de Google (no pide permiso de cámara) */
     implementation 'com.google.android.gms:play-services-code-scanner:16.1.0'
 }
