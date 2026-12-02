@@ -108,6 +108,7 @@ uniform float2 toque;
 uniform float fuerza;
 uniform float radioToque;
 uniform float2 luzDir;
+uniform float lupa;
 
 float caja(float2 p) {
     float2 q = abs(p - tam * 0.5) - (tam * 0.5 - radio);
@@ -126,7 +127,7 @@ half4 main(float2 p) {
     float curva = 1.0 - sqrt(max(1.0 - k * k, 0.0));
     float2 corre = -n * (curva * 1.25 + k * 0.25) * banda * 1.15;
     /* Lupa ligera: lo de adentro se ve apenas más grande */
-    corre += (tam * 0.5 - p) * 0.035;
+    corre += (tam * 0.5 - p) * lupa;
     float2 v = p - toque;
     float cae = clamp(1.0 - length(v) / radioToque, 0.0, 1.0);
     cae = cae * cae * (3.0 - 2.0 * cae);
@@ -147,7 +148,7 @@ half4 main(float2 p) {
 /* El vidrio, del tamaño de quien lo contiene. Devuelve false si no se puede (Android viejo o sin
    fondo grabado) para que se dibuje el fondo de siempre */
 @Composable
-fun BoxScope.CristalLiquido(forma: Shape, radio: Dp, base: Color, toque: ToqueCristal? = null, banda: Dp = 20.dp): Boolean {
+fun BoxScope.CristalLiquido(forma: Shape, radio: Dp, base: Color, toque: ToqueCristal? = null, banda: Dp = 20.dp, lupa: Float = 0.12f, difuminado: Dp = 0.dp): Boolean {
     val fondo = FondoCristal.actual
     if (android.os.Build.VERSION.SDK_INT < 33 || fondo == null) return false
     val capa = fondo.capa
@@ -173,9 +174,13 @@ fun BoxScope.CristalLiquido(forma: Shape, radio: Dp, base: Color, toque: ToqueCr
                 val inc = Inclinacion.valor
                 shader.setFloatUniform("luzDir", -0.55f + inc.x * 1.4f, -1f + inc.y * 1.4f)
                 shader.setFloatUniform("radioToque", 56.dp.toPx())
-                val difumina = android.graphics.RenderEffect.createBlurEffect(5.dp.toPx(), 5.dp.toPx(), android.graphics.Shader.TileMode.CLAMP)
                 val lente = android.graphics.RenderEffect.createRuntimeShaderEffect(shader, "contenido")
-                renderEffect = android.graphics.RenderEffect.createChainEffect(lente, difumina).asComposeRenderEffect()
+                /* Vidrio transparente con lupa (como iOS 26); si se pide, un poco difuminado */
+                shader.setFloatUniform("lupa", lupa)
+                renderEffect = if (difuminado.value <= 0f) lente.asComposeRenderEffect() else {
+                    val difumina = android.graphics.RenderEffect.createBlurEffect(difuminado.toPx(), difuminado.toPx(), android.graphics.Shader.TileMode.CLAMP)
+                    android.graphics.RenderEffect.createChainEffect(lente, difumina).asComposeRenderEffect()
+                }
                 this.shape = forma
                 clip = true
             }
@@ -215,6 +220,7 @@ fun Modifier.fondoCristal(radio: Dp, base: Color, velo: Color, solido: Color, ba
             val inc = Inclinacion.valor
             shader.setFloatUniform("luzDir", -0.55f + inc.x * 1.4f, -1f + inc.y * 1.4f)
             shader.setFloatUniform("radioToque", 48.dp.toPx())
+            shader.setFloatUniform("lupa", 0.035f)
             val difumina = android.graphics.RenderEffect.createBlurEffect(difuminado.toPx(), difuminado.toPx(), android.graphics.Shader.TileMode.CLAMP)
             val lente = android.graphics.RenderEffect.createRuntimeShaderEffect(shader, "contenido")
             capa.renderEffect = android.graphics.RenderEffect.createChainEffect(lente, difumina).asComposeRenderEffect()
